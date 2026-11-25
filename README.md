@@ -1,13 +1,18 @@
-# Animesh
+# Animesh Studio
 
-Puppet animator sederhana yang berjalan 100% di browser (Pixi.js + GSAP, tanpa backend).
+Studio video avatar bicara (ala HeyGen) yang berjalan 100% di browser — tanpa server, tanpa akun.
 
 **Buka aplikasi:** https://rochiki.github.io/animesh/
+**Animasi bebas (tekuk pose dengan pin):** https://rochiki.github.io/animesh/animasi.html
 
 ## Cara pakai
-1. **Upload** — unggah gambar karakter (PNG tanpa latar paling bagus). Karakter langsung bergerak.
-2. **Set Pins (opsional)** — taruh pin Sendi / Mata / Mulut untuk menekuk tangan, berkedip, dan membuka mulut.
-3. **Animate** — pilih gaya gerak instan (Goyang, Lompat, Melayang, Kenyal), atau simpan beberapa pose lalu Play.
-4. **Export** — tekan Record; video WebM/MP4 atau GIF terunduh otomatis.
+1. **Avatar** — unggah foto wajah menghadap depan. Wajah dideteksi otomatis (atau klik 3 titik: mata kiri, mata kanan, mulut). Opsional: hapus latar foto.
+2. **Naskah & Suara** — tulis naskah per adegan. Suara dari Teks→Suara perangkat, atau rekam/unggah suara sendiri per adegan.
+3. **Tampilan** — ukuran video (16:9, 9:16, 1:1), posisi avatar, latar, judul, subtitle otomatis.
+4. **Export** — video MP4/WebM terunduh otomatis.
 
-Seluruh aplikasi ada di `index.html`. Gambar yang diunggah tidak dikirim ke mana pun.
+## Keterbatasan
+- Gerak wajah berupa warping 2D (mulut, kedip, gerak kepala), bukan wajah AI fotorealistis.
+- Suara Teks→Suara bawaan browser tidak bisa direkam ke video secara andal. Untuk video bersuara, rekam atau unggah audio per adegan.
+- Deteksi wajah & hapus latar memakai MediaPipe (model diunduh dari Google saat pertama dipakai).
+- Foto dan audio tidak dikirim ke mana pun dan tidak tersimpan; naskah & pengaturan disimpan di browser.

@@ -3,209 +3,202 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Animesh — Puppet Animator</title>
+<title>Animesh Studio — Avatar Bicara</title>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <style>
-  :root{
-    --bg:#f4f5f7; --card:#ffffff; --ink:#111111; --muted:#5b6170; --line:#e3e5ea;
-    --accent:#e85d04; --accent2:#ff6b00; --accent-soft:#fff1e6;
-  }
+  :root{--bg:#f4f5f7;--card:#fff;--ink:#111;--muted:#5b6170;--line:#e3e5ea;--accent:#e85d04;--accent2:#ff6b00;--soft:#fff1e6;--ok:#1f9d55}
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
   body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   .app{display:flex;height:100vh;gap:14px;padding:14px}
-  .panel{flex:0 0 30%;min-width:290px;max-width:440px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+  .panel{flex:0 0 30%;min-width:310px;max-width:460px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
   .stage{flex:1 1 70%;min-width:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .brand{display:flex;align-items:center;gap:10px;padding:2px 2px 0}
-  .brand b{font-size:18px;font-weight:800;letter-spacing:.2px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand b{font-size:18px;font-weight:800}
   .brand span{color:var(--muted);font-size:12px}
+  .brand a{margin-left:auto;color:var(--accent);font-weight:800;text-decoration:none;font-size:13px}
   .logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:800}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
   .card h2{margin:0 0 10px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:9px}
   .badge{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
-  .card.done .badge{background:#1f9d55}
-  p.help{margin:0 0 10px;color:var(--ink);font-weight:600;font-size:13px}
+  .card.done .badge{background:var(--ok)}
+  p.help{margin:0 0 10px;font-weight:600;font-size:13px}
   p.tip{margin:8px 0 0;color:var(--muted);font-size:12px}
+  .status{margin-top:8px;padding:8px 10px;border-radius:9px;background:#f1f2f5;font-size:12.5px;font-weight:600}
+  .status.ok{background:#e7f6ee;color:#14663a}.status.warn{background:var(--soft);color:#9a3c00}.status.busy{background:#eef3ff;color:#1d4ab0}
   .drop{display:flex;align-items:center;gap:10px;border:1.5px dashed #c9cdd6;border-radius:10px;padding:10px;cursor:pointer;margin-bottom:8px;background:#fafbfc}
-  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--soft)}
   .drop input{display:none}
-  .thumb{flex:0 0 44px;width:44px;height:44px;border-radius:8px;background:#eceef2 center/contain no-repeat;display:grid;place-items:center;color:#9aa0ad;font-weight:800}
-  .drop b{display:block;font-size:13px}
-  .drop small{color:var(--muted)}
+  .thumb{flex:0 0 48px;width:48px;height:48px;border-radius:8px;background:#eceef2 center/cover no-repeat;display:grid;place-items:center;color:#9aa0ad;font-weight:800}
+  .drop b{display:block;font-size:13px}.drop small{color:var(--muted)}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .row + .row{margin-top:8px}
-  button{font:inherit;font-weight:700;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:8px 12px;cursor:pointer}
-  button:hover{border-color:var(--accent);color:var(--accent)}
+  .row+.row{margin-top:8px}
+  button,.btn{font:inherit;font-weight:700;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;justify-content:center}
+  button:hover,.btn:hover{border-color:var(--accent);color:var(--accent)}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.primary:hover{background:var(--accent2);color:#fff}
   button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.rec.on{background:#c81e1e;border-color:#c81e1e}
+  button.red{background:#c81e1e;border-color:#c81e1e;color:#fff}
   button:disabled{opacity:.45;cursor:not-allowed}
-  button.wide{flex:1 1 auto}
+  .wide{flex:1 1 auto}
+  .sm{padding:5px 9px;font-size:12.5px}
   .seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;width:100%}
   .seg button{flex:1;border:0;border-radius:0;padding:8px 2px;font-size:13px;min-width:0}
-  .seg button + button{border-left:1.5px solid var(--line)}
-  .seg button.on{background:var(--accent-soft);color:var(--accent)}
-  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .seg button+button{border-left:1.5px solid var(--line)}
+  .seg button.on{background:var(--soft);color:var(--accent)}
   label.sl{display:block;font-weight:700;font-size:13px;margin-top:10px}
   label.sl span{float:right;color:var(--muted);font-weight:600}
   input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0 0}
-  select,input[type=color]{font:inherit;border:1.5px solid var(--line);border-radius:9px;padding:7px 8px;background:#fff;color:var(--ink)}
-  input[type=color]{padding:2px;width:40px;height:36px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .chip{display:inline-flex;align-items:center;gap:4px;background:#f1f2f5;border-radius:99px;padding:3px 4px 3px 9px;font-size:12px;font-weight:700}
-  .chip button{border:0;background:transparent;padding:0 5px;font-size:14px;line-height:1;color:var(--muted)}
-  .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px;border-radius:10px;background:#fafbfc;border:1px solid var(--line);font-weight:700}
-  .sw{position:relative;width:46px;height:26px;flex:0 0 46px}
-  .sw input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer;position:absolute;z-index:1}
-  .sw i{position:absolute;inset:0;background:#cfd3db;border-radius:99px;transition:.2s}
-  .sw i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
-  .sw input:checked + i{background:var(--accent)}
-  .sw input:checked + i:after{left:23px}
-  hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  select,input[type=text],textarea{font:inherit;border:1.5px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;color:var(--ink);min-width:0}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  textarea{width:100%;resize:vertical;min-height:72px}
+  details{margin-top:10px}
+  summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:13px}
+  .chk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-weight:600;font-size:13px}
+  .chk input{accent-color:var(--accent);margin-top:3px}
+  .scene{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fcfcfd}
+  .scene.cur{border-color:var(--accent);background:#fff}
+  .scene .sh{display:flex;align-items:center;gap:5px;margin-bottom:7px}
+  .scene .sh b{flex:1;font-size:13.5px}
+  .scene .sh button{padding:3px 8px;font-size:12px}
+  .scene .r2{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+  .scene .r2 select{flex:0 0 42%}.scene .r2 input{flex:1}
+  .scene .vs{flex:1 1 100%;font-size:12px;font-weight:700;color:var(--muted)}
+  .scene .vs.has{color:var(--ok)}
   .bar{height:8px;background:#eceef2;border-radius:99px;overflow:hidden;margin-top:10px;display:none}
   .bar i{display:block;height:100%;width:0;background:var(--accent)}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
   .topbar b{font-weight:800}
-  .topbar span{color:var(--muted);font-size:12px;text-align:right}
+  .topbar>span{color:var(--muted);font-size:12px;text-align:right}
   .mode{display:inline-block;padding:3px 9px;border-radius:99px;background:#f1f2f5;font-size:12px;font-weight:800}
-  .mode.add{background:var(--accent);color:#fff}
-  .mode.rec{background:#c81e1e;color:#fff}
-  #wrap{position:relative;flex:1;min-height:0}
-  #wrap canvas{display:block;touch-action:none}
+  .mode.talk{background:var(--accent);color:#fff}.mode.rec{background:#c81e1e;color:#fff}.mode.set{background:#1d6fe0;color:#fff}
+  #wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#f3f4f6 0 25%,#fafafa 0 50%) 0 0/22px 22px}
+  #wrap canvas{display:block;touch-action:none;box-shadow:0 2px 18px rgba(0,0,0,.12);border-radius:4px}
   #empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);pointer-events:none;padding:20px}
+  #empty div{background:rgba(255,255,255,.92);padding:16px 20px;border-radius:12px}
   #empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
-  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:10px;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+  .stagebar{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 15px;border-radius:10px;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:9}
   #toast.show{opacity:1}
   @media (max-width:860px){
     .app{flex-direction:column;height:auto;padding:10px}
     .stage{order:-1;position:sticky;top:0;z-index:5}
-    #wrap{height:48vh;flex:none}
+    #wrap{height:42vh;flex:none}
     .panel{flex:none;max-width:none;min-width:0;overflow:visible}
-    .topbar > span{display:none}
+    .topbar>span{display:none}
   }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- ================= PANEL KIRI ================= -->
-  <aside class="panel">
-    <div class="brand"><div class="logo">A</div><div><b>Animesh</b><br><span>Puppet animator · 100% di browser</span></div></div>
+<aside class="panel">
+  <div class="brand"><div class="logo">A</div><div><b>Animesh Studio</b><br><span>Avatar bicara dari foto · 100% di browser</span></div><a href="animasi.html">Animasi bebas →</a></div>
 
-    <section class="card" id="c1">
-      <h2><span class="badge">1</span>Upload</h2>
-      <p class="help">Unggah gambar karakter — ia langsung bergerak. PNG tanpa latar paling bagus. Gambar kedua opsional.</p>
-      <label class="drop" id="dropChar">
-        <div class="thumb" id="thChar">1</div>
-        <div><b>Gambar 1 — Karakter Utama</b><small>PNG / JPG · klik atau seret ke sini</small></div>
-        <input type="file" id="fileChar" accept="image/png,image/jpeg">
-      </label>
-      <label class="drop" id="dropSec">
-        <div class="thumb" id="thSec">2</div>
-        <div><b>Gambar 2 — Background / Aksesori</b><small>PNG / JPG · opsional</small></div>
-        <input type="file" id="fileSec" accept="image/png,image/jpeg">
-      </label>
-      <div class="seg" id="secMode">
-        <button data-v="bg" class="on">Sebagai Background</button>
-        <button data-v="acc">Sebagai Aksesori</button>
-      </div>
-      <div id="accCtl" style="display:none">
-        <label class="sl">Ukuran aksesori <span id="accV">100%</span></label>
-        <input type="range" id="accScale" min="10" max="300" value="100">
-        <p class="tip">Seret aksesori langsung di kanvas untuk memindahkannya.</p>
-      </div>
-      <div class="row"><button id="btnDemo" class="wide">Belum punya gambar? Coba karakter contoh</button></div>
-    </section>
-
-    <section class="card" id="c2">
-      <h2><span class="badge">2</span>Set Pins <small style="font-weight:600;color:var(--muted)">(opsional)</small></h2>
-      <p class="help">Lewati jika cukup gerak instan. Untuk menekuk tangan/kepala atau kedip & bicara: pilih jenis pin, nyalakan Add Pins, klik pada karakter.</p>
-      <div class="seg" id="pinType">
-        <button data-v="joint" class="on"><i class="dot" style="background:#e85d04"></i>Sendi</button>
-        <button data-v="eye"><i class="dot" style="background:#1d6fe0"></i>Mata</button>
-        <button data-v="mouth"><i class="dot" style="background:#d6246e"></i>Mulut</button>
-      </div>
-      <div class="row">
-        <button id="btnAdd" class="primary wide">＋ Add Pins: OFF</button>
-        <button id="btnChain" title="Pin sendi berikutnya memulai tulang baru">Tulang baru</button>
-      </div>
-      <div class="row">
-        <button id="btnUndo">Hapus terakhir</button>
-        <button id="btnClear">Hapus semua</button>
-        <button id="btnReset">Reset pose</button>
-      </div>
-      <div class="chips" id="pinList"></div>
-      <p class="tip">Sendi berurutan (bahu → siku → tangan) tersambung jadi tulang. Beri juga pin di bagian yang harus diam (pinggul, kepala) sebagai jangkar. Klik ganda pin untuk menghapus.</p>
-    </section>
-
-    <section class="card" id="c3">
-      <h2><span class="badge">3</span>Animate</h2>
-      <p class="help">Pilih gaya gerak instan — langsung jalan tanpa pin.</p>
-      <div class="seg" id="preset">
-        <button data-v="none">Diam</button><button data-v="sway" class="on">Goyang</button><button data-v="bounce">Lompat</button><button data-v="float">Melayang</button><button data-v="jelly">Kenyal</button>
-      </div>
-      <div class="toggle" style="margin-bottom:12px"><span>Auto-Idle (napas + kedip)</span>
-        <span class="sw"><input type="checkbox" id="idle"><i></i></span></div>
-      <p class="help">Punya pin? Seret pin di kanvas untuk menekuk karakter, atau pakai slider.</p>
-      <label class="sl">Mouth Open / Close <span id="mouthV">0%</span></label>
-      <input type="range" id="mouth" min="0" max="100" value="0">
-      <label class="sl">Eye Blink <span id="blinkV">0%</span></label>
-      <input type="range" id="blink" min="0" max="100" value="0">
-      <label class="sl">Luas area mata <span id="eyeRV"></span></label>
-      <input type="range" id="eyeR" min="1" max="15" step="0.25" value="4.5">
-      <label class="sl">Luas area mulut <span id="mouthRV"></span></label>
-      <input type="range" id="mouthR" min="1" max="20" step="0.25" value="7">
-
-      <hr>
-      <p class="help">Gerak pose (GSAP timeline): atur pose → Simpan pose, ulangi, lalu Play.</p>
-      <div class="row">
-        <button id="btnKey" class="wide">Simpan pose (<span id="keyN">0</span>)</button>
-        <button id="btnPlay" class="primary">▶ Play</button>
-        <button id="btnKeyClr">Kosongkan</button>
-      </div>
-      <label class="sl">Durasi antar pose <span id="durV">0.8 dtk</span></label>
-      <input type="range" id="dur" min="0.2" max="3" step="0.1" value="0.8">
-      <div class="row"><select id="ease" style="flex:1">
-        <option value="sine.inOut">Easing: halus (sine)</option>
-        <option value="power2.inOut">Easing: tegas (power2)</option>
-        <option value="back.inOut(1.6)">Easing: memantul (back)</option>
-        <option value="elastic.out(1,0.5)">Easing: karet (elastic)</option>
-        <option value="none">Easing: linear</option>
-      </select></div>
-    </section>
-
-    <section class="card" id="c4">
-      <h2><span class="badge">4</span>Export</h2>
-      <p class="help">Tekan Record. Hasil terunduh otomatis saat selesai.</p>
-      <div class="row">
-        <select id="fmt" style="flex:1">
-          <option value="webm">Video WebM</option>
-          <option value="mp4">Video MP4 (bila browser mendukung)</option>
-          <option value="gif">GIF</option>
-        </select>
-        <select id="secs">
-          <option value="3">3 dtk</option><option value="5" selected>5 dtk</option>
-          <option value="8">8 dtk</option><option value="10">10 dtk</option><option value="15">15 dtk</option>
-        </select>
-        <input type="color" id="bgCol" value="#eef0f3" title="Warna latar kanvas">
-      </div>
-      <div class="row"><button id="btnRec" class="primary rec wide">● Record</button></div>
-      <div class="bar" id="bar"><i></i></div>
-      <p class="tip" id="recInfo">Pin & garis tulang disembunyikan otomatis saat merekam.</p>
-    </section>
-  </aside>
-
-  <!-- ================= KANVAS KANAN ================= -->
-  <main class="stage">
-    <div class="topbar">
-      <div><b>Canvas</b> &nbsp;<span class="mode" id="modeTag">POSE</span></div>
-      <span id="hint">Mulai dari langkah 1: unggah gambar karakter.</span>
+  <!-- 1. AVATAR -->
+  <section class="card" id="c1">
+    <h2><span class="badge">1</span>Avatar</h2>
+    <p class="help">Unggah foto wajah menghadap depan (jelas, mulut tertutup). Wajah akan dideteksi otomatis.</p>
+    <label class="drop" id="dropFoto">
+      <div class="thumb" id="thFoto">1</div>
+      <div><b>Foto avatar</b><small>PNG / JPG · klik atau seret ke sini</small></div>
+      <input type="file" id="fileFoto" accept="image/png,image/jpeg,image/webp">
+    </label>
+    <div class="row"><button id="btnDemo" class="wide">Coba avatar contoh</button></div>
+    <div class="status" id="faceStatus">Belum ada avatar.</div>
+    <div class="row" style="margin-top:8px">
+      <button id="btnDetect" class="sm">Deteksi wajah ulang</button>
+      <button id="btnManual" class="sm">Atur titik manual</button>
+      <button id="btnRmBg" class="sm">Hapus latar foto</button>
     </div>
-    <div id="wrap">
-      <div id="empty"><div><b>Belum ada karakter</b>Unggah Gambar 1 atau tekan “Coba karakter contoh”.</div></div>
+    <label class="sl">Posisi avatar</label>
+    <div class="seg" id="layout">
+      <button data-v="center" class="on">Tengah</button><button data-v="left">Kiri</button><button data-v="right">Kanan</button><button data-v="bubble">Bulat</button>
     </div>
-  </main>
+    <label class="sl">Zoom <span id="zoomV"></span></label>
+    <input type="range" id="zoom" min="40" max="250" value="100">
+    <label class="sl">Geser kiri–kanan <span id="offXV"></span></label>
+    <input type="range" id="offX" min="-50" max="50" value="0">
+    <label class="sl">Geser atas–bawah <span id="offYV"></span></label>
+    <input type="range" id="offY" min="-50" max="50" value="0">
+    <details>
+      <summary>Penyesuaian halus wajah</summary>
+      <label class="sl">Ukuran area mata <span id="eyeKV"></span></label>
+      <input type="range" id="eyeK" min="50" max="200" value="100">
+      <label class="sl">Ukuran area mulut <span id="mouthKV"></span></label>
+      <input type="range" id="mouthK" min="50" max="200" value="100">
+      <label class="sl">Gerak kepala <span id="headV"></span></label>
+      <input type="range" id="head" min="0" max="200" value="100">
+      <label class="chk"><input type="checkbox" id="breath" checked>Napas halus</label>
+      <label class="chk"><input type="checkbox" id="blinkAuto" checked>Kedip otomatis</label>
+      <label class="chk"><input type="checkbox" id="showPts">Tampilkan titik wajah</label>
+      <div class="row" style="margin-top:10px"><button id="btnTalkTest" class="sm wide">Tes gerak mulut (tanpa suara)</button></div>
+    </details>
+  </section>
+
+  <!-- 2. NASKAH & SUARA -->
+  <section class="card" id="c2">
+    <h2><span class="badge">2</span>Naskah &amp; Suara</h2>
+    <p class="help">Tulis naskah per adegan. Avatar mengucapkannya dengan suara bawaan perangkat, atau pakai rekaman/file suara Anda sendiri.</p>
+    <label class="sl" style="margin-top:0">Suara (Teks → Suara)</label>
+    <div class="row"><select id="voice" class="wide"></select><button id="btnVoiceTest" class="sm">Tes</button></div>
+    <label class="sl">Kecepatan bicara <span id="rateV"></span></label>
+    <input type="range" id="rate" min="60" max="160" value="100">
+    <label class="sl">Nada suara <span id="pitchV"></span></label>
+    <input type="range" id="pitch" min="50" max="150" value="100">
+    <p class="tip" id="voiceNote"></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <div id="scenes"></div>
+    <button id="btnAddScene" class="wide" style="width:100%">＋ Tambah adegan</button>
+  </section>
+
+  <!-- 3. TAMPILAN -->
+  <section class="card" id="c3">
+    <h2><span class="badge">3</span>Tampilan</h2>
+    <label class="sl" style="margin-top:0">Ukuran video</label>
+    <div class="seg" id="ratio">
+      <button data-v="16:9" class="on">16:9 Layar lebar</button><button data-v="9:16">9:16 HP / Reels</button><button data-v="1:1">1:1 Kotak</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="capOn" checked>Subtitle otomatis (kata yang diucapkan disorot)</label>
+    <div class="row" style="margin-top:8px">
+      <div class="seg" id="capSize" style="flex:1"><button data-v="s">Kecil</button><button data-v="m" class="on">Sedang</button><button data-v="l">Besar</button></div>
+      <div class="seg" id="capStyle" style="flex:1"><button data-v="stroke" class="on">Tepi</button><button data-v="box">Kotak</button></div>
+    </div>
+    <label class="drop" id="dropBg" style="margin-top:10px">
+      <div class="thumb" id="thBg">2</div>
+      <div><b>Gambar latar (opsional)</b><small>Dipakai bila latar adegan = “Gambar unggahan”</small></div>
+      <input type="file" id="fileBg" accept="image/png,image/jpeg,image/webp">
+    </label>
+  </section>
+
+  <!-- 4. EXPORT -->
+  <section class="card" id="c4">
+    <h2><span class="badge">4</span>Preview &amp; Export</h2>
+    <p class="help">Putar dulu untuk mengecek, lalu Export. Video terunduh otomatis.</p>
+    <div class="row"><button id="btnPlay" class="primary wide">▶ Putar semua adegan</button></div>
+    <div class="row">
+      <select id="fmt" class="wide"><option value="mp4">MP4 (bila browser mendukung)</option><option value="webm">WebM</option></select>
+      <button id="btnExport" class="primary">● Export video</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="ttsCap">Coba ikut rekam suara Teks→Suara (eksperimental, Chrome/Edge desktop: pilih “Tab ini” dan centang “Bagikan audio tab”)</label>
+    <div class="bar" id="bar"><i></i></div>
+    <p class="tip" id="expInfo"></p>
+  </section>
+</aside>
+
+<main class="stage">
+  <div class="topbar">
+    <div><b>Preview</b> &nbsp;<span class="mode" id="modeTag">DIAM</span></div>
+    <span id="hint">Langkah 1: unggah foto atau coba avatar contoh.</span>
+  </div>
+  <div id="wrap">
+    <div id="empty"><div><b>Belum ada avatar</b>Unggah foto di langkah 1, atau tekan “Coba avatar contoh”.</div></div>
+  </div>
+  <div class="stagebar">
+    <button id="btnPlay2" class="primary sm">▶ Putar</button>
+    <span id="sceneTag" style="color:var(--muted);font-size:12.5px;font-weight:600"></span>
+  </div>
+</main>
 </div>
 <div id="toast"></div>
 
@@ -213,56 +206,29 @@
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
-const wrap = $('#wrap');
+const $$ = s => [...document.querySelectorAll(s)];
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL_FACE = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const MODEL_SEG = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+const STORE = 'animesh-studio-v1';
 
 if (!window.PIXI || !window.gsap) {
-  $('#empty').innerHTML = '<div><b>Gagal memuat library</b>Pixi.js / GSAP tidak termuat dari CDN. Periksa koneksi internet lalu muat ulang.</div>';
+  $('#empty').innerHTML = '<div><b>Gagal memuat library</b>Pixi.js / GSAP tidak termuat. Periksa internet lalu muat ulang.</div>';
   return;
 }
 
-/* ---------------- Pixi setup ---------------- */
-const app = new PIXI.Application({
-  width: Math.max(wrap.clientWidth, 100), height: Math.max(wrap.clientHeight, 100),
-  backgroundColor: 0xeef0f3, antialias: true,
-  resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true,
-  preserveDrawingBuffer: true
-});
-wrap.appendChild(app.view);
-
-const bgLayer = new PIXI.Container();
-const charC   = new PIXI.Container();   // posisi + skala fit ke kanvas
-const motionC = new PIXI.Container();   // gerak instan (lompat, melayang, kenyal)
-const body    = new PIXI.Container();   // skala napas (pivot di kaki)
-const overlay = new PIXI.Graphics();    // rongga mulut & garis kelopak
-const pinG    = new PIXI.Graphics();    // pin & tulang
-charC.addChild(motionC); motionC.addChild(body);
-app.stage.addChild(bgLayer, charC);
-
-/* ---------------- State ---------------- */
-const S = {
-  char: null,          // {w,h}
-  mesh: null, rest: null, cols: 0, rows: 0,
-  pins: [], nextId: 1, chain: 1,
-  add: false, pinType: 'joint',
-  mouth: 0, blink: 0, eyeR: 4.5, mouthR: 7, bend: 0,
-  secMode: 'bg', bg: null, acc: null, accBase: 1,
-  keys: [], tl: null, recording: false, dirty: true, fit: 1
-};
-const COLORS = { joint: 0xe85d04, eye: 0x1d6fe0, mouth: 0xd6246e };
-const NAMES  = { joint: 'Sendi', eye: 'Mata', mouth: 'Mulut' };
-const mark = () => { S.dirty = true; };
-
-/* ---------------- Util ---------------- */
+/* =================== Util =================== */
 let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
-}
-function hint(msg) { $('#hint').textContent = msg; }
-
-function fileToCanvas(file, maxSide = 2048) {
+function toast(m, ms = 3200) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+const hint = m => { $('#hint').textContent = m; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const now = () => performance.now();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function faceStatus(msg, cls = '') { const el = $('#faceStatus'); el.textContent = msg; el.className = 'status ' + cls; }
+function withTimeout(p, ms, msg) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg || 'waktu habis')), ms))]); }
+function fileToCanvas(file, maxSide = 1600) {
   return new Promise((res, rej) => {
-    if (!/^image\/(png|jpeg)$/.test(file.type)) return rej(new Error('Format harus PNG atau JPG'));
+    if (!/^image\//.test(file.type)) return rej(new Error('File harus berupa gambar PNG/JPG'));
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
       const k = Math.min(1, maxSide / Math.max(img.width, img.height));
@@ -276,556 +242,919 @@ function fileToCanvas(file, maxSide = 2048) {
   });
 }
 
-/* ---------------- Layout ---------------- */
-function layout() {
-  const W = app.screen.width, H = app.screen.height;
-  if (S.bg) {
-    const k = Math.max(W / S.bg.texture.width, H / S.bg.texture.height);
-    S.bg.scale.set(k); S.bg.position.set(W / 2, H / 2);
-  }
-  if (S.char) {
-    S.fit = Math.min(W * 0.8 / S.char.w, H * 0.86 / S.char.h);
-    charC.scale.set(S.fit);
-    charC.position.set(W / 2, H * 0.95);
-  }
-  mark();
-}
-new ResizeObserver(() => {
-  if (S.recording) return;
-  const w = wrap.clientWidth, h = wrap.clientHeight;
-  if (w < 10 || h < 10) return;
-  app.renderer.resize(w, h); layout();
-}).observe(wrap);
+/* =================== State =================== */
+const RATIOS = { '16:9': [1280, 720], '9:16': [720, 1280], '1:1': [1080, 1080] };
+const S = {
+  ratio: '16:9', W: 1280, H: 720,
+  av: null, layout: 'center', zoom: 1, offX: 0, offY: 0,
+  eyeK: 1, mouthK: 1, headAmp: 1, breath: true, blinkAuto: true, showPts: false,
+  blink: 0, open: 0, width: 0, talk: 0,
+  setup: -1, setupPts: [],
+  scenes: [], cur: 0, voiceURI: '', rate: 1, pitch: 1,
+  capOn: true, capSize: 'm', capStyle: 'stroke', bgImg: null,
+  playing: false, recording: false, stopFlag: false, test: false
+};
+let drv = null;           // driver lipsync aktif
+let sceneId = 1;
+const newScene = (text = '', bg = 'abu', title = '') => ({ id: sceneId++, text, bg, title, audio: null, audioName: '', env: null, zcr: null });
 
-/* ---------------- Karakter & mesh ---------------- */
-function setCharacter(canvas) {
-  stopTimeline();
-  body.removeChildren();
-  if (S.mesh) S.mesh.destroy();
-  S.pins = []; S.keys = []; S.chain = 1; S.nextId = 1;
-  const tex = PIXI.Texture.from(canvas);
-  const w = canvas.width, h = canvas.height, seg = 56;
-  const cols = Math.max(8, Math.round(seg * w / Math.max(w, h))) + 1;
-  const rows = Math.max(8, Math.round(seg * h / Math.max(w, h))) + 1;
-  const mesh = new PIXI.SimplePlane(tex, cols, rows);
-  S.mesh = mesh; S.cols = cols; S.rows = rows; S.char = { w, h };
-  S.rest = new Float32Array(cols * rows * 2);
-  for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i += 2) {
-    S.rest[i] = c / (cols - 1) * w; S.rest[i + 1] = r / (rows - 1) * h;
-  }
-  body.pivot.set(w / 2, h); body.position.set(0, 0);
-  body.addChild(mesh, overlay);
-  if (S.acc) body.addChild(S.acc);
-  body.addChild(pinG);
+/* =================== Pixi =================== */
+const app = new PIXI.Application({ width: 1280, height: 720, backgroundColor: 0xeef0f3, antialias: true, resolution: 1, preserveDrawingBuffer: true });
+const wrap = $('#wrap');
+wrap.appendChild(app.view);
+const bgSprite = new PIXI.Sprite(PIXI.Texture.WHITE);
+const bubbleBg = new PIXI.Graphics();
+const avatarRoot = new PIXI.Container();
+const charC = new PIXI.Container();
+const overlay = new PIXI.Graphics();
+overlay.filters = [new PIXI.BlurFilter(1.3, 2)];
+const setupG = new PIXI.Graphics();
+const maskG = new PIXI.Graphics();
+const ring = new PIXI.Graphics();
+const titleT = new PIXI.Text('', { fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: '800', fontSize: 56, fill: 0x1f232b, wordWrap: true, wordWrapWidth: 900, lineHeight: 64 });
+const capC = new PIXI.Container();
+const capBg = new PIXI.Graphics();
+capC.addChild(capBg);
+avatarRoot.addChild(charC);
+app.stage.addChild(bgSprite, bubbleBg, avatarRoot, maskG, ring, titleT, capC);
+
+function fitCanvas() {
+  const ww = wrap.clientWidth - 24, wh = wrap.clientHeight - 24;
+  if (ww < 20 || wh < 20) return;
+  const k = Math.min(ww / S.W, wh / S.H);
+  app.view.style.width = Math.floor(S.W * k) + 'px';
+  app.view.style.height = Math.floor(S.H * k) + 'px';
+}
+new ResizeObserver(fitCanvas).observe(wrap);
+
+function setRatio(r) {
+  S.ratio = r; [S.W, S.H] = RATIOS[r];
+  app.renderer.resize(S.W, S.H);
+  fitCanvas(); layoutAll(); applySceneVisual(S.cur, false); save();
+}
+
+/* =================== Latar =================== */
+const BGS = {
+  abu: { name: 'Abu terang', c: ['#eef0f3'], dark: false },
+  putih: { name: 'Putih', c: ['#ffffff'], dark: false },
+  oranye: { name: 'Oranye', c: ['#ff8a3d', '#e85d04'], dark: true },
+  biru: { name: 'Biru', c: ['#3b82f6', '#1e3a8a'], dark: true },
+  charcoal: { name: 'Charcoal', c: ['#3a3f47', '#15181c'], dark: true },
+  kantor: { name: 'Studio lembut', c: ['#fdf3ea', '#e9edf2'], dark: false },
+  hijau: { name: 'Hijau (chroma key)', c: ['#00b140'], dark: true },
+  gambar: { name: 'Gambar unggahan', c: ['#dfe3e8'], dark: true }
+};
+const bgCache = {};
+function bgTexture(key) {
+  const k = key + S.W + 'x' + S.H + (key === 'gambar' && S.bgImg ? S.bgImg._id : '');
+  if (bgCache[k]) return bgCache[k];
+  const c = document.createElement('canvas'); c.width = S.W; c.height = S.H;
+  const g = c.getContext('2d'), d = BGS[key] || BGS.abu;
+  if (key === 'gambar' && S.bgImg) {
+    const im = S.bgImg, s = Math.max(S.W / im.width, S.H / im.height);
+    g.drawImage(im, (S.W - im.width * s) / 2, (S.H - im.height * s) / 2, im.width * s, im.height * s);
+  } else if (d.c.length > 1) {
+    const gr = g.createLinearGradient(0, 0, S.W * 0.4, S.H);
+    gr.addColorStop(0, d.c[0]); gr.addColorStop(1, d.c[1]);
+    g.fillStyle = gr; g.fillRect(0, 0, S.W, S.H);
+    if (key === 'kantor') {   // sedikit bokeh lembut
+      for (let i = 0; i < 14; i++) {
+        const x = (i * 197) % S.W, y = (i * 131) % S.H, r = 60 + (i * 37) % 120;
+        const rg = g.createRadialGradient(x, y, 0, x, y, r);
+        rg.addColorStop(0, 'rgba(255,170,110,.18)'); rg.addColorStop(1, 'rgba(255,170,110,0)');
+        g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
+  } else { g.fillStyle = d.c[0]; g.fillRect(0, 0, S.W, S.H); }
+  return (bgCache[k] = PIXI.Texture.from(c));
+}
+
+/* =================== Avatar & mesh =================== */
+function setAvatar(canvas, faceRaw, keepOrig) {
+  const old = S.av;
+  if (old && old.mesh) { charC.removeChild(old.mesh); old.mesh.destroy(); }
+  const w = canvas.width, h = canvas.height, seg = 128;
+  const cols = Math.max(16, Math.round(seg * w / Math.max(w, h))) + 1;
+  const rows = Math.max(16, Math.round(seg * h / Math.max(w, h))) + 1;
+  const mesh = new PIXI.SimplePlane(PIXI.Texture.from(canvas), cols, rows);
+  const rest = new Float32Array(cols * rows * 2);
+  for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i += 2) { rest[i] = c / (cols - 1) * w; rest[i + 1] = r / (rows - 1) * h; }
+  S.av = { canvas, orig: keepOrig ? old.orig : canvas, w, h, mesh, rest, face: null, raw: null, pins: [], bgRemoved: !!keepOrig };
+  charC.removeChildren();
+  charC.addChild(mesh, overlay, setupG);
   $('#empty').style.display = 'none';
-  $('#thChar').style.backgroundImage = `url(${canvas.toDataURL()})`; $('#thChar').textContent = '';
+  $('#thFoto').style.backgroundImage = `url(${canvas.toDataURL('image/png')})`; $('#thFoto').textContent = '';
   $('#c1').classList.add('done');
-  S._flat = false;
-  layout(); refreshUI();
-  setIdle(true); setPreset('sway');
-  hint('Karakter sudah bergerak! Pilih gaya gerak, lalu tekan Record. Pin bersifat opsional.');
+  if (faceRaw) applyFace(faceRaw);
+  layoutAll();
 }
 
-function setSecondary(canvas) {
-  S.secCanvas = canvas;
-  $('#thSec').style.backgroundImage = `url(${canvas.toDataURL()})`; $('#thSec').textContent = '';
-  applySecondary();
+const P = (p, d, k) => ({ x: p.x + d.x * k, y: p.y + d.y * k });
+function applyFace(raw) {
+  const A = S.av; if (!A) return;
+  A.raw = raw;
+  const eL = raw.eL, eR = raw.eR, m = raw.m;
+  const D = Math.hypot(eR.x - eL.x, eR.y - eL.y) || A.w * 0.15;
+  const E = { x: (eL.x + eR.x) / 2, y: (eL.y + eR.y) / 2 };
+  let vx = m.x - E.x, vy = m.y - E.y, L = Math.hypot(vx, vy);
+  if (L < 1) { vx = 0; vy = 1; L = D * 0.8; }
+  const dn = { x: vx / L, y: vy / L };          // arah "ke bawah" wajah
+  const sd = { x: -dn.y, y: dn.x };             // arah samping wajah
+  const forehead = raw.forehead || P(E, dn, -L * 1.15);
+  const chin = raw.chin || P(m, dn, L * 0.85);
+  const fw = raw.fw || D * 1.9;
+  const fh = Math.hypot(chin.x - forehead.x, chin.y - forehead.y);
+  const F = {
+    eL: { x: eL.x, y: eL.y, hw: eL.hw || D * 0.21 }, eR: { x: eR.x, y: eR.y, hw: eR.hw || D * 0.21 },
+    m: { x: m.x, y: m.y, hw: m.hw || D * 0.37 }, E, dn, sd, forehead, chin, fw, fh, D
+  };
+  F.center = { x: (E.x + m.x) / 2, y: (E.y + m.y) / 2 };
+  F.pivot = P(chin, dn, fh * 0.25);
+  const pins = [];
+  const add = (p, head) => pins.push({ rx: p.x, ry: p.y, x: p.x, y: p.y, head });
+  // kepala: digerakkan kaku bersama (rotasi + angguk)
+  [forehead, chin, E, P(E, sd, fw * 0.5), P(E, sd, -fw * 0.5), P(m, sd, fw * 0.42), P(m, sd, -fw * 0.42)].forEach(p => add(p, true));
+  // jangkar badan: tetap diam → leher yang melentur
+  const nb = P(chin, dn, fh * 0.85), low = P(nb, dn, fh * 0.9);
+  [P(nb, sd, fw * 1.4), P(nb, sd, -fw * 1.4), low, P(low, sd, fw * 1.7), P(low, sd, -fw * 1.7)].forEach(p => add(p, false));
+  A.pins = pins; A.face = F;
+  F.eL.skin = sampleSkin(P(F.eL, dn, F.eL.hw * 0.95), F.eL.hw * 0.3);
+  F.eR.skin = sampleSkin(P(F.eR, dn, F.eR.hw * 0.95), F.eR.hw * 0.3);
+  $('#c1').classList.add('done');
+  layoutAll();
 }
-function applySecondary() {
-  if (S.bg)  { S.bg.destroy();  S.bg = null; }
-  if (S.acc) { S.acc.destroy(); S.acc = null; }
-  $('#accCtl').style.display = (S.secMode === 'acc' && S.secCanvas) ? '' : 'none';
-  if (!S.secCanvas) return;
-  const sp = new PIXI.Sprite(PIXI.Texture.from(S.secCanvas));
-  sp.anchor.set(0.5);
-  if (S.secMode === 'bg') { S.bg = sp; bgLayer.addChild(sp); }
-  else {
-    S.acc = sp;
-    const cw = S.char ? S.char.w : 600, ch = S.char ? S.char.h : 800;
-    S.accBase = cw * 0.35 / sp.texture.width;
-    sp.scale.set(S.accBase * $('#accScale').value / 100);
-    sp.position.set(cw / 2, ch * 0.12);
-    if (S.char) body.addChildAt(sp, body.getChildIndex(pinG));
-  }
-  layout();
+function sampleSkin(p, r) {
+  try {
+    const A = S.av, s = Math.max(1, Math.round(r)), g = A.canvas.getContext('2d');
+    const x = clamp(Math.round(p.x - s), 0, A.w - 1), y = clamp(Math.round(p.y - s), 0, A.h - 1);
+    const d = g.getImageData(x, y, Math.max(1, Math.min(2 * s, A.w - x)), Math.max(1, Math.min(2 * s, A.h - y))).data;
+    let R = 0, G = 0, B = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
+    if (!n) return 0xe0a982;
+    return (Math.round(R / n) << 16) | (Math.round(G / n) << 8) | Math.round(B / n);
+  } catch (e) { return 0xe0a982; }
 }
 
-/* ---------------- Deformasi: Moving Least Squares (rigid) ----------------
-   Setiap pin punya posisi asal (rx,ry) dan posisi sekarang (x,y).
-   Tiap vertex mesh dipetakan dengan rotasi+translasi terbaik berbobot jarak,
-   sehingga gambar melengkung seperti karet tanpa sobek/terpotong.            */
+/* Moving Least Squares (rigid): pin kepala diputar, pin badan diam → wajah menekuk halus */
 const out = [0, 0];
 function mls(x, y) {
-  const P = S.pins, n = P.length;
+  const Pn = S.av.pins, n = Pn.length;
   if (!n) { out[0] = x; out[1] = y; return out; }
   let sw = 0, px = 0, py = 0, qx = 0, qy = 0;
   for (let i = 0; i < n; i++) {
-    const p = P[i], dx = x - p.rx, dy = y - p.ry;
-    const d2 = dx * dx + dy * dy + 0.01, w = 1 / (d2 * Math.sqrt(d2));   // bobot 1/d^3: pengaruh pin lebih lokal
+    const p = Pn[i], dx = x - p.rx, dy = y - p.ry, d2 = dx * dx + dy * dy + 1;
+    const w = 1 / (d2 * Math.sqrt(d2));
     p._w = w; sw += w; px += w * p.rx; py += w * p.ry; qx += w * p.x; qy += w * p.y;
   }
   px /= sw; py /= sw; qx /= sw; qy /= sw;
   let a = 0, b = 0;
   for (let i = 0; i < n; i++) {
-    const p = P[i], ax = p.rx - px, ay = p.ry - py, bx = p.x - qx, by = p.y - qy;
+    const p = Pn[i], ax = p.rx - px, ay = p.ry - py, bx = p.x - qx, by = p.y - qy;
     a += p._w * (ax * bx + ay * by); b += p._w * (ax * by - ay * bx);
   }
-  const len = Math.hypot(a, b);
-  const c = len > 1e-9 ? a / len : 1, s = len > 1e-9 ? b / len : 0;
+  const len = Math.hypot(a, b), c = len > 1e-12 ? a / len : 1, s = len > 1e-12 ? b / len : 0;
   const vx = x - px, vy = y - py;
   out[0] = qx + vx * c - vy * s; out[1] = qy + vx * s + vy * c;
   return out;
 }
+function moveHead(th, dx, dy) {
+  const F = S.av.face, pv = F.pivot, c = Math.cos(th), s = Math.sin(th);
+  for (const p of S.av.pins) {
+    if (!p.head) continue;
+    const x = p.rx - pv.x, y = p.ry - pv.y;
+    p.x = pv.x + x * c - y * s + dx; p.y = pv.y + x * s + y * c + dy;
+  }
+}
 
 function updateMesh() {
-  if (!S.mesh) return;
-  const buf = S.mesh.geometry.getBuffer('aVertexPosition'), d = buf.data, R = S.rest;
-  const M = Math.max(S.char.w, S.char.h);
-  const er = S.eyeR / 100 * M, mr = S.mouthR / 100 * M;
-  const feats = S.pins.filter(p => p.type !== 'joint');
-  if (!S.pins.length && !S.bend && S._flat) return;   // tak ada yang berubah
-  S._flat = !S.pins.length && !S.bend;
-  const bl = S.blink * 0.95, mo = S.mouth;
+  const A = S.av; if (!A) return;
+  const buf = A.mesh.geometry.getBuffer('aVertexPosition'), d = buf.data, R = A.rest, F = A.face;
+  if (!F) { if (!A._id) { d.set(R); buf.update(); A._id = true; } return; }
+  A._id = false;
+  const bl = S.blink, op = S.open, wd = S.width, dn = F.dn, sd = F.sd, ek = S.eyeK;
+  const eyes = [F.eL, F.eR], m = F.m, mhw = m.hw * S.mouthK;
+  const mx = mhw * 1.5, my = mhw * 2.3, imx = 1 / (mx * mx), imy = 1 / (my * my), ihw = 1 / (mhw * mhw);
+  const jaw = op * mhw * 0.8, lipT = 1 / (mhw * 0.12);
+  const doMouth = op > 0.004 || Math.abs(wd) > 0.01;
   for (let i = 0; i < R.length; i += 2) {
     let x = R[i], y = R[i + 1];
-    for (let k = 0; k < feats.length; k++) {
-      const f = feats[k], dx = x - f.rx, dy = y - f.ry;
-      if (f.type === 'eye') {
-        if (bl > 0.001) {            // kelopak: cubit vertikal ke garis mata
-          const ry = er * 0.7, g = Math.exp(-(dx * dx / (er * er) + dy * dy / (ry * ry)));
-          y = f.ry + dy * (1 - bl * g);
+    if (bl > 0.01) for (let k = 0; k < 2; k++) {
+      const e = eyes[k], ex = e.hw * ek * 1.35, ey = e.hw * ek * 0.95;
+      const dx = x - e.x, dy = y - e.y;
+      if (dx * dx > 9 * ex * ex || dy * dy > 9 * ex * ex) continue;
+      const u = dx * sd.x + dy * sd.y, v = dx * dn.x + dy * dn.y;
+      const g = Math.exp(-(u * u / (ex * ex) + v * v / (ey * ey)));
+      const nv = v * (1 - bl * 0.93 * g);
+      x += (nv - v) * dn.x; y += (nv - v) * dn.y;
+    }
+    if (doMouth) {
+      const dx = x - m.x, dy = y - m.y;
+      if (dx * dx < 9 * my * my && dy * dy < 9 * my * my) {
+        const u = dx * sd.x + dy * sd.y, v = dx * dn.x + dy * dn.y;
+        if (v > 0 && jaw > 0) {
+          const g = Math.exp(-(u * u * imx + v * v * imy)), t = Math.min(1, v * lipT), smth = t * t * (3 - 2 * t);
+          const k = jaw * g * smth; x += dn.x * k; y += dn.y * k;
         }
-      } else if (mo > 0.001 && dy > 0) {   // rahang: dorong area di bawah garis mulut
-        const ry = mr * 1.6, g = Math.exp(-(dx * dx / (mr * mr) + dy * dy / (ry * ry)));
-        const t = Math.min(1, dy / (mr * 0.25)), sm = t * t * (3 - 2 * t);
-        y += mo * mr * 0.55 * g * sm;
+        if (wd) {
+          const g2 = Math.exp(-(u * u * imx + v * v * ihw)), k = u * wd * 0.13 * g2;
+          x += sd.x * k; y += sd.y * k;
+        }
       }
     }
-    const o = mls(x, y), kb = 1 - R[i + 1] / S.char.h;
-    d[i] = o[0] + S.bend * kb * kb * S.char.h; d[i + 1] = o[1];
+    const o = mls(x, y); d[i] = o[0]; d[i + 1] = o[1];
   }
   buf.update();
 }
 
 function drawOverlay() {
-  overlay.clear();
-  if (!S.char) return;
-  const M = Math.max(S.char.w, S.char.h);
-  const er = S.eyeR / 100 * M, mr = S.mouthR / 100 * M;
-  for (const f of S.pins) {
-    if (f.type === 'mouth' && S.mouth > 0.03) {
-      const ry = S.mouth * mr * 0.27, rx = mr * 0.42 * (0.8 + 0.2 * S.mouth), pts = [];
-      for (let k = 0; k < 28; k++) {
-        const a = k / 28 * Math.PI * 2;
-        const o = mls(f.rx + Math.cos(a) * rx, f.ry + ry + Math.sin(a) * ry);
-        pts.push(o[0], o[1]);
+  overlay.clear(); setupG.clear();
+  const A = S.av; if (!A) return;
+  const F = A.face, u1 = 1 / Math.max(0.01, avatarRoot.scale.x * charC.scale.x);
+  if (F) {
+    const sd = F.sd, dn = F.dn;
+    const pt = (c, u, v) => { const o = mls(c.x + sd.x * u + dn.x * v, c.y + sd.y * u + dn.y * v); return [o[0], o[1]]; };
+    const ell = (c, ox, oy, rx, ry, n = 30) => { const a = []; for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2; a.push(...pt(c, ox + Math.cos(t) * rx, oy + Math.sin(t) * ry)); } return a; };
+    const m = F.m, mhw = m.hw * S.mouthK;
+    if (S.open > 0.04) {
+      const gap = S.open * mhw * 0.8, rx = mhw * 0.7 * (1 + S.width * 0.13), ry = gap / 2;
+      overlay.beginFill(0x2a0b0e, Math.min(1, S.open * 4)).drawPolygon(ell(m, 0, ry, rx, ry)).endFill();
+      if (S.open > 0.2) overlay.beginFill(0xf1ece4, Math.min(0.85, (S.open - 0.2) * 3)).drawPolygon(ell(m, 0, ry * 0.3, rx * 0.74, ry * 0.3)).endFill();
+      if (S.open > 0.35) overlay.beginFill(0xa8404a, 0.55).drawPolygon(ell(m, 0, gap * 0.82, rx * 0.5, ry * 0.25)).endFill();
+    }
+    if (S.blink > 0.45) {
+      const a = (S.blink - 0.45) / 0.55;
+      for (const e of [F.eL, F.eR]) {
+        const h = e.hw * S.eyeK;
+        overlay.beginFill(e.skin, a * 0.95).drawPolygon(ell(e, 0, 0, h * 1.12, h * 0.42)).endFill();
+        overlay.lineStyle({ width: Math.max(1, h * 0.12), color: 0x1d1412, alpha: a * 0.9, cap: 'round' });
+        for (let k = 0; k <= 12; k++) { const t = k / 12 * 2 - 1, q = pt(e, t * h * 1.02, h * 0.08 * (1 - t * t)); k ? overlay.lineTo(q[0], q[1]) : overlay.moveTo(q[0], q[1]); }
+        overlay.lineStyle(0);
       }
-      overlay.beginFill(0x2b0d10, Math.min(1, S.mouth * 3)).drawPolygon(pts).endFill();
     }
-    if (f.type === 'eye' && S.blink > 0.55) {
-      overlay.lineStyle({ width: Math.max(1, er * 0.09), color: 0x2a1a14, alpha: (S.blink - 0.55) / 0.45 * 0.8, cap: 'round' });
-      for (let k = 0; k <= 10; k++) {
-        const t = k / 10 * 2 - 1;
-        const o = mls(f.rx + t * er * 0.75, f.ry + er * 0.1 * (1 - t * t));
-        k ? overlay.lineTo(o[0], o[1]) : overlay.moveTo(o[0], o[1]);
-      }
-      overlay.lineStyle(0);
+    if ((S.showPts || S.setup >= 0) && !S.recording) {
+      const dot = (p, col, r) => { setupG.lineStyle({ width: 2.5 * u1, color: 0xffffff }).beginFill(col).drawCircle(p.x, p.y, r * u1).endFill(); };
+      for (const e of [F.eL, F.eR]) { setupG.lineStyle({ width: 2 * u1, color: 0x1d6fe0, alpha: .7 }).drawEllipse(e.x, e.y, e.hw * S.eyeK * 1.35, e.hw * S.eyeK * 0.95); dot(e, 0x1d6fe0, 6); }
+      setupG.lineStyle({ width: 2 * u1, color: 0xd6246e, alpha: .7 }).drawEllipse(m.x, m.y, mhw * 1.5, mhw * 0.9); dot(m, 0xd6246e, 6);
+      for (const p of A.pins) dot(p, p.head ? 0xe85d04 : 0x777777, 4);
+      setupG.lineStyle(0);
     }
   }
+  if (S.setup >= 0) {
+    const cols = [0x1d6fe0, 0x1d6fe0, 0xd6246e];
+    S.setupPts.forEach((p, i) => setupG.lineStyle({ width: 3 * u1, color: 0xffffff }).beginFill(cols[i]).drawCircle(p.x, p.y, 9 * u1).endFill());
+  }
 }
 
-function drawPins() {
-  pinG.clear();
-  pinG.visible = !S.recording;
-  if (!S.char || S.recording) return;
-  const u = 1 / S.fit, M = Math.max(S.char.w, S.char.h);
-  // tulang: sambungan antar sendi dalam satu rantai
-  const last = {};
-  for (const p of S.pins) {
-    if (p.type !== 'joint') continue;
-    const q = last[p.chain];
-    if (q) {
-      pinG.lineStyle({ width: 5 * u, color: 0xffffff, alpha: 0.9, cap: 'round' }).moveTo(q.x, q.y).lineTo(p.x, p.y);
-      pinG.lineStyle({ width: 2.5 * u, color: 0xe85d04, alpha: 1, cap: 'round' }).moveTo(q.x, q.y).lineTo(p.x, p.y);
-    }
-    last[p.chain] = p;
-  }
-  for (const p of S.pins) {
-    if (p.type !== 'joint') {
-      const r = (p.type === 'eye' ? S.eyeR : S.mouthR) / 100 * M;
-      pinG.lineStyle({ width: 1.5 * u, color: COLORS[p.type], alpha: 0.55 }).drawCircle(p.x, p.y, r);
-    }
-    pinG.lineStyle({ width: 2.5 * u, color: 0xffffff, alpha: 1 });
-    pinG.beginFill(COLORS[p.type]).drawCircle(p.x, p.y, (p === drag ? 9 : 7) * u).endFill();
-  }
-  pinG.lineStyle(0);
-}
-
-/* ---------------- Pin ops ---------------- */
-function addPin(lx, ly, type = S.pinType, restX, restY) {
-  let rx = restX, ry = restY;
-  if (rx === undefined) {
-    // balik deformasi secara lokal: cari vertex terdekat pada mesh yang sedang ditekuk
-    const d = S.mesh.geometry.getBuffer('aVertexPosition').data, R = S.rest;
-    let best = 0, bd = Infinity;
-    for (let i = 0; i < d.length; i += 2) {
-      const dd = (d[i] - lx) ** 2 + (d[i + 1] - ly) ** 2;
-      if (dd < bd) { bd = dd; best = i; }
-    }
-    rx = R[best] + (lx - d[best]); ry = R[best + 1] + (ly - d[best + 1]);
-    const m = Math.max(S.char.w, S.char.h) * 0.06;
-    if (rx < -m || ry < -m || rx > S.char.w + m || ry > S.char.h + m) { toast('Klik di area gambar karakter.'); return null; }
-  }
-  const p = { id: S.nextId++, type, chain: S.chain, rx, ry, x: lx, y: ly };
-  S.pins.push(p); refreshUI(); mark(); return p;
-}
-function removePin(p) {
-  S.pins = S.pins.filter(q => q !== p); refreshUI(); mark();
-}
-function refreshUI() {
-  const n = { joint: 0, eye: 0, mouth: 0 };
-  $('#pinList').innerHTML = S.pins.map(p => {
-    n[p.type]++;
-    return `<span class="chip"><i class="dot" style="background:#${COLORS[p.type].toString(16).padStart(6, '0')}"></i>${NAMES[p.type]} ${n[p.type]}<button data-id="${p.id}" title="Hapus">×</button></span>`;
-  }).join('');
-  $('#c2').classList.toggle('done', S.pins.length > 0);
-  $('#keyN').textContent = S.keys.length;
-  $('#btnAdd').textContent = '＋ Add Pins: ' + (S.add ? 'ON' : 'OFF');
-  $('#btnAdd').classList.toggle('on', S.add);
-  const tag = $('#modeTag');
-  tag.textContent = S.recording ? 'REC' : S.add ? 'ADD PINS' : 'POSE';
-  tag.className = 'mode' + (S.recording ? ' rec' : S.add ? ' add' : '');
-  app.view.style.cursor = S.add ? 'crosshair' : 'default';
-}
-$('#pinList').addEventListener('click', e => {
-  const id = +e.target.dataset.id; if (!id) return;
-  const p = S.pins.find(q => q.id === id); if (p) removePin(p);
-});
-
-/* ---------------- Pointer di kanvas ---------------- */
-let drag = null, dragAcc = null;
-const tmp = new PIXI.Point();
-function evPos(e) { const r = app.view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-function toLocal(pt) { return body.toLocal(new PIXI.Point(pt.x, pt.y)); }
-function hitPin(pt, rad) {
-  let best = null, bd = rad * rad;
-  for (const p of S.pins) {
-    body.toGlobal(tmp.set(p.x, p.y), tmp);
-    const dd = (tmp.x - pt.x) ** 2 + (tmp.y - pt.y) ** 2;
-    if (dd <= bd) { bd = dd; best = p; }
-  }
-  return best;
-}
-app.view.addEventListener('pointerdown', e => {
-  if (S.recording) return;
-  if (!S.char) { toast('Unggah gambar karakter dulu (langkah 1).'); return; }
-  const pt = evPos(e), rad = e.pointerType === 'touch' ? 24 : 14;
-  const p = hitPin(pt, rad);
-  if (p) {
-    if (S.tl) stopTimeline();
-    drag = p; app.view.setPointerCapture(e.pointerId); mark(); return;
-  }
-  if (S.add) {
-    const l = toLocal(pt), np = addPin(l.x, l.y);
-    if (np && S.pins.length === 1) hint('Tambah pin lain. Setelah selesai, matikan Add Pins lalu seret pin.');
-    return;
-  }
-  if (S.acc && S.acc.getBounds().contains(pt.x, pt.y)) {
-    const l = toLocal(pt);
-    dragAcc = { dx: S.acc.x - l.x, dy: S.acc.y - l.y }; app.view.setPointerCapture(e.pointerId); return;
-  }
-  if (!S.pins.length) toast('Nyalakan Add Pins untuk menaruh pin (langkah 2).');
-});
-app.view.addEventListener('pointermove', e => {
-  if (!drag && !dragAcc) {
-    if (S.char && !S.add) app.view.style.cursor = hitPin(evPos(e), 14) ? 'grab' : 'default';
-    return;
-  }
-  const l = toLocal(evPos(e));
-  if (drag) { drag.x = l.x; drag.y = l.y; mark(); }
-  else { S.acc.position.set(l.x + dragAcc.dx, l.y + dragAcc.dy); }
-});
-const endDrag = () => { if (drag) { drag = null; mark(); } dragAcc = null; };
-app.view.addEventListener('pointerup', endDrag);
-app.view.addEventListener('pointercancel', endDrag);
-app.view.addEventListener('dblclick', e => { const p = hitPin(evPos(e), 14); if (p) removePin(p); });
-app.view.addEventListener('contextmenu', e => { e.preventDefault(); const p = hitPin(evPos(e), 14); if (p) removePin(p); });
-
-/* ---------------- Kontrol panel ---------------- */
-function seg(id, cb) {
-  $(id).addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    cb(b.dataset.v);
-  });
-}
-seg('#pinType', v => { S.pinType = v; if (!S.add && S.char) { S.add = true; refreshUI(); } });
-seg('#secMode', v => { S.secMode = v; applySecondary(); });
-
-$('#btnAdd').onclick = () => {
-  if (!S.char) return toast('Unggah gambar karakter dulu (langkah 1).');
-  S.add = !S.add; refreshUI();
-  hint(S.add ? 'Mode Add Pins: klik pada karakter untuk menaruh pin.' : 'Mode Pose: seret pin untuk menekuk karakter.');
-};
-$('#btnChain').onclick = () => { S.chain++; toast('Pin sendi berikutnya memulai tulang baru.'); };
-$('#btnUndo').onclick = () => { if (S.pins.length) removePin(S.pins[S.pins.length - 1]); };
-$('#btnClear').onclick = () => { stopTimeline(); S.pins = []; S.keys = []; S.chain = 1; refreshUI(); mark(); };
-$('#btnReset').onclick = () => {
-  stopTimeline();
-  S.pins.forEach(p => gsap.to(p, { x: p.rx, y: p.ry, duration: 0.45, ease: 'power2.out', onUpdate: mark }));
-};
-
-function bindRange(id, lab, fmt, set) {
-  const el = $(id), show = () => { $(lab).textContent = fmt(+el.value); };
-  el.addEventListener('input', () => { set(+el.value); show(); mark(); });
-  show();
-}
-bindRange('#mouth', '#mouthV', v => v + '%', v => { S.mouth = v / 100; warnFeat('mouth'); });
-bindRange('#blink', '#blinkV', v => v + '%', v => { S.blink = v / 100; warnFeat('eye'); });
-bindRange('#eyeR', '#eyeRV', v => v + '%', v => { S.eyeR = v; });
-bindRange('#mouthR', '#mouthRV', v => v + '%', v => { S.mouthR = v; });
-bindRange('#dur', '#durV', v => v.toFixed(1) + ' dtk', () => {});
-bindRange('#accScale', '#accV', v => v + '%', v => { if (S.acc) S.acc.scale.set(S.accBase * v / 100); });
-let warned = {};
-function warnFeat(t) {
-  if (warned[t] || S.pins.some(p => p.type === t)) return;
-  warned[t] = 1; toast(`Belum ada pin ${NAMES[t]}. Taruh pin ${NAMES[t]} dulu di langkah 2.`);
-}
-function syncSliders() {
-  const m = Math.round(S.mouth * 100), b = Math.round(S.blink * 100);
-  if (+$('#mouth').value !== m) { $('#mouth').value = m; $('#mouthV').textContent = m + '%'; }
-  if (+$('#blink').value !== b) { $('#blink').value = b; $('#blinkV').textContent = b + '%'; }
-}
-
-/* ---------------- Auto-idle (GSAP) ---------------- */
-let breathTw = null, blinkCall = null, blinkTw = null;
-function blinkLoop() {
-  blinkCall = gsap.delayedCall(gsap.utils.random(1.8, 4.5), () => {
-    blinkTw = gsap.to(S, { blink: 1, duration: 0.09, ease: 'power2.in', yoyo: true, repeat: 1, onUpdate: mark, onComplete: blinkLoop });
-  });
-}
-function setIdle(on) {
-  $('#idle').checked = on;
-  breathTw && breathTw.kill(); blinkCall && blinkCall.kill(); blinkTw && blinkTw.kill();
-  if (on) {
-    breathTw = gsap.fromTo(body.scale, { x: 1, y: 1 }, { y: 1.028, x: 0.994, duration: 1.9, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-    blinkLoop();
+/* =================== Tata letak =================== */
+function layoutAll() {
+  const W = S.W, H = S.H, A = S.av, port = H > W;
+  bgSprite.width = W; bgSprite.height = H;
+  bubbleBg.clear(); ring.clear(); maskG.clear(); avatarRoot.mask = null;
+  S.capBox = { cx: W / 2, maxW: W * 0.86, bottom: H * (port ? 0.86 : 0.93) };
+  S.titleBox = { x: W * 0.07, y: H * 0.07, w: W * 0.86, align: 'center' };
+  if (!A) return;
+  let sc, x, y;
+  if (S.layout === 'bubble') {
+    const R = Math.min(W, H) * (port ? 0.26 : 0.22), cx = W - R - Math.min(W, H) * 0.05, cy = H - R - Math.min(W, H) * 0.05;
+    const F = A.face, fh = F ? F.fh : A.h * 0.5;
+    charC.pivot.set(F ? F.center.x : A.w / 2, F ? F.center.y + fh * 0.12 : A.h * 0.4);
+    sc = 2 * R / (fh * 1.75); x = cx; y = cy;
+    bubbleBg.beginFill(0xffffff, 0.95).drawCircle(cx, cy, R).endFill();
+    maskG.beginFill(0xffffff).drawCircle(cx, cy, R).endFill();
+    avatarRoot.mask = maskG;
+    ring.lineStyle({ width: Math.max(6, R * 0.05), color: 0xe85d04 }).drawCircle(cx, cy, R);
+    S.capBox = { cx: (W - 2 * R) / 2, maxW: (W - 2 * R) * 0.88, bottom: H * 0.93 };
+    S.titleBox = { x: W * 0.06, y: H * 0.1, w: W - 2 * R - W * 0.1, align: 'left' };
   } else {
-    gsap.to(body.scale, { x: 1, y: 1, duration: 0.3 });
-    gsap.to(S, { blink: 0, duration: 0.1, onUpdate: mark });
+    charC.pivot.set(A.w / 2, A.h);
+    const hk = S.layout === 'center' ? 0.94 : (port ? 0.62 : 0.88);
+    sc = Math.min(H * hk / A.h, W * (S.layout === 'center' ? 0.95 : (port ? 0.95 : 0.5)) / A.w);
+    y = H;
+    x = S.layout === 'center' || port ? W / 2 : (S.layout === 'left' ? W * 0.27 : W * 0.73);
+    if (!port && S.layout !== 'center') {
+      S.titleBox = S.layout === 'left' ? { x: W * 0.52, y: H * 0.14, w: W * 0.42, align: 'left' } : { x: W * 0.06, y: H * 0.14, w: W * 0.42, align: 'left' };
+      S.capBox = { cx: S.layout === 'left' ? W * 0.73 : W * 0.27, maxW: W * 0.42, bottom: H * 0.9 };
+    }
   }
+  sc *= S.zoom;
+  avatarRoot.scale.set(sc);
+  avatarRoot.position.set(x + S.offX * W, y + S.offY * H);
+  placeTitle(); capKey = '';
 }
-$('#idle').addEventListener('change', e => {
-  if (e.target.checked && !S.char) { e.target.checked = false; return toast('Unggah gambar karakter dulu.'); }
-  setIdle(e.target.checked);
-});
+function placeTitle() {
+  const tb = S.titleBox, sc = S.scenes[S.cur];
+  const dark = sc && (BGS[sc.bg] || {}).dark;
+  const fs = Math.round(Math.min(S.W, S.H) / 720 * 54);
+  titleT.style.fontSize = fs; titleT.style.lineHeight = fs * 1.15;
+  titleT.style.wordWrapWidth = tb.w; titleT.style.align = tb.align;
+  titleT.style.fill = dark ? 0xffffff : 0x1f232b;
+  titleT.style.stroke = sc && sc.bg === 'gambar' ? 0x000000 : 0; titleT.style.strokeThickness = sc && sc.bg === 'gambar' ? fs * 0.12 : 0;
+  titleT.x = tb.align === 'center' ? tb.x + (tb.w - titleT.width) / 2 : tb.x; titleT.y = tb.y;
+}
+function applySceneVisual(i, animate) {
+  const sc = S.scenes[i]; if (!sc) return;
+  bgSprite.texture = bgTexture(sc.bg);
+  titleT.text = sc.title || ''; placeTitle();
+  if (animate && sc.title) gsap.fromTo(titleT, { alpha: 0, y: titleT.y + 20 }, { alpha: 1, y: titleT.y, duration: 0.5, ease: 'power2.out' });
+  else titleT.alpha = 1;
+}
 
-/* ---------------- Gerak instan (tanpa pin) ---------------- */
-let presetTw = [];
-function setPreset(name) {
-  presetTw.forEach(t => t.kill()); presetTw = [];
-  gsap.set(motionC, { x: 0, y: 0, rotation: 0 }); gsap.set(motionC.scale, { x: 1, y: 1 });
-  S.bend = 0; mark();
-  document.querySelectorAll('#preset button').forEach(b => b.classList.toggle('on', b.dataset.v === name));
-  if (!S.char || name === 'none') return;
-  const h = S.char.h, loop = { yoyo: true, repeat: -1, ease: 'sine.inOut' };
-  if (name === 'sway') {
-    presetTw.push(gsap.fromTo(S, { bend: -0.05 }, { bend: 0.05, duration: 1.5, onUpdate: mark, ...loop }));
-  } else if (name === 'float') {
-    presetTw.push(gsap.fromTo(motionC, { y: 0 }, { y: -0.045 * h, duration: 1.7, ...loop }));
-    presetTw.push(gsap.fromTo(motionC, { rotation: -0.035 }, { rotation: 0.035, duration: 2.5, ...loop }));
-  } else if (name === 'jelly') {
-    presetTw.push(gsap.fromTo(motionC.scale, { x: 0.96, y: 1.04 }, { x: 1.05, y: 0.95, duration: 0.45, ...loop }));
-    presetTw.push(gsap.fromTo(S, { bend: -0.025 }, { bend: 0.025, duration: 0.9, onUpdate: mark, ...loop }));
-  } else if (name === 'bounce') {
-    const sc = motionC.scale, tl = gsap.timeline({ repeat: -1, repeatDelay: 0.25 });
-    tl.to(sc, { x: 1.07, y: 0.92, duration: 0.16, ease: 'power2.out' })
-      .to(sc, { x: 0.96, y: 1.05, duration: 0.12 })
-      .to(motionC, { y: -0.08 * h, duration: 0.3, ease: 'power2.out' }, '<')
-      .to(motionC, { y: 0, duration: 0.3, ease: 'power2.in' })
-      .to(sc, { x: 1.08, y: 0.9, duration: 0.09 })
-      .to(sc, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1,0.45)' });
-    presetTw.push(tl);
+/* =================== Subtitle =================== */
+function buildWords(text) { const r = [], re = /\S+/g; let m; while ((m = re.exec(text))) r.push({ t: m[0], s: m.index, e: m.index + m[0].length }); return r; }
+function chunks(words) {
+  const max = S.H > S.W ? 4 : (S.layout !== 'center' || S.W === S.H ? 6 : 8), out = []; let cur = [];
+  words.forEach((w, i) => { w.ci = out.length; cur.push(i); if (cur.length >= max || /[.!?;:]["')]*$/.test(w.t) || (/,$/.test(w.t) && cur.length >= max - 2)) { out.push(cur); cur = []; } });
+  if (cur.length) out.push(cur);
+  return out;
+}
+let capKey = '', capTexts = [];
+function showCaption(sc, wi) {
+  if (!S.capOn || !sc || wi < 0 || !sc._words || !sc._words[wi]) { capC.visible = false; return; }
+  capC.visible = true;
+  const ci = sc._words[wi].ci, key = sc.id + ':' + ci + ':' + S.capSize + S.capStyle + S.W + S.layout;
+  const base = { s: 30, m: 40, l: 54 }[S.capSize] * Math.min(S.W, S.H) / 720;
+  if (key !== capKey) {
+    capKey = key;
+    capTexts.forEach(t => t.destroy()); capTexts = [];
+    const idx = sc._chunks[ci], box = S.capBox, sp = base * 0.3, lh = base * 1.25;
+    const lines = [[]]; let lw = 0;
+    idx.forEach(wi2 => {
+      const t = new PIXI.Text(sc._words[wi2].t, { fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: '800', fontSize: base, fill: 0xffffff, stroke: 0x000000, strokeThickness: S.capStyle === 'stroke' ? base * 0.16 : 0, lineJoin: 'round' });
+      t._wi = wi2; capTexts.push(t); capC.addChild(t);
+      if (lw && lw + sp + t.width > box.maxW) { lines.push([]); lw = 0; }
+      lines[lines.length - 1].push(t); lw += (lw ? sp : 0) + t.width;
+    });
+    const top = box.bottom - lines.length * lh; let minX = 1e9, maxX = -1e9;
+    lines.forEach((ln, li) => {
+      const w = ln.reduce((a, t) => a + t.width, 0) + sp * (ln.length - 1); let x = box.cx - w / 2;
+      ln.forEach(t => { t.position.set(x, top + li * lh + (lh - t.height) / 2); x += t.width + sp; });
+      minX = Math.min(minX, box.cx - w / 2); maxX = Math.max(maxX, box.cx + w / 2);
+    });
+    capBg.clear();
+    if (S.capStyle === 'box') capBg.beginFill(0x000000, 0.62).drawRoundedRect(minX - base * 0.5, top - base * 0.25, maxX - minX + base, lines.length * lh + base * 0.5, base * 0.35).endFill();
   }
+  capTexts.forEach(t => { const f = t._wi === wi ? 0xffb020 : 0xffffff; if (t.style.fill !== f) t.style.fill = f; });
 }
-seg('#preset', v => { if (!S.char) return toast('Unggah gambar karakter dulu (langkah 1).'); setPreset(v); });
 
-/* ---------------- Pose keyframes (GSAP timeline) ---------------- */
-$('#btnKey').onclick = () => {
-  if (!S.pins.length) return toast('Taruh pin dulu, lalu atur pose.');
-  const k = { mouth: S.mouth, blink: S.blink, pins: {} };
-  S.pins.forEach(p => { k.pins[p.id] = [p.x, p.y]; });
-  S.keys.push(k); refreshUI();
-  toast(`Pose ${S.keys.length} tersimpan.` + (S.keys.length === 1 ? ' Ubah pose lalu simpan lagi.' : ''));
-};
-$('#btnKeyClr').onclick = () => { stopTimeline(); S.keys = []; refreshUI(); };
-function stopTimeline() {
-  if (S.tl) { S.tl.kill(); S.tl = null; }
-  const b = $('#btnPlay'); b.textContent = '▶ Play'; b.classList.remove('on');
+/* =================== Viseme (teks → bentuk mulut) =================== */
+const VIS = { a: [1, .15], e: [.6, .55], 'é': [.6, .55], i: [.35, .9], o: [.75, -.65], u: [.45, -.9], m: [0, -.1], b: [0, -.1], p: [0, -.1], f: [.12, .25], v: [.12, .25], w: [.3, -.7], y: [.3, .6] };
+function vis(ch) {
+  if (!ch) return [0, 0];
+  const c = ch.toLowerCase();
+  if (VIS[c]) return VIS[c];
+  if (/[a-zà-ÿ]/.test(c)) return [.28, .1];
+  if (/[0-9]/.test(c)) return [.5, .2];
+  return [0, 0];
 }
-$('#btnPlay').onclick = () => {
-  if (S.tl) return stopTimeline();
-  if (S.keys.length < 2) return toast('Simpan minimal 2 pose untuk dimainkan.');
-  const d = +$('#dur').value, ease = $('#ease').value, idleBlink = $('#idle').checked;
-  const apply = (k, tl, at) => {
-    S.pins.forEach(p => { const v = k.pins[p.id]; if (v) tl.to(p, { x: v[0], y: v[1], duration: d, ease }, at); });
-    const feat = { mouth: k.mouth, duration: d, ease: 'sine.inOut' };
-    if (!idleBlink) feat.blink = k.blink;
-    tl.to(S, feat, at);
+function wordAt(sc, ci) {
+  const W = sc._words; if (!W || ci < 0) return -1;
+  let r = -1; for (let i = 0; i < W.length; i++) { if (W[i].s <= ci) r = i; else break; }
+  return r;
+}
+function prepScene(sc) { sc._words = buildWords(sc.text); sc._chunks = chunks(sc._words); }
+
+/* =================== Suara: Teks → Suara =================== */
+const hasTTS = 'speechSynthesis' in window;
+let voices = [];
+function loadVoices() {
+  if (!hasTTS) return;
+  voices = speechSynthesis.getVoices();
+  const sel = $('#voice'), id = voices.filter(v => /^id|^in[-_]/i.test(v.lang)), other = voices.filter(v => !id.includes(v));
+  const opt = v => `<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${v.name} (${v.lang})${v.localService ? '' : ' · online'}</option>`;
+  sel.innerHTML = (id.length ? `<optgroup label="Bahasa Indonesia">${id.map(opt).join('')}</optgroup>` : '') + (other.length ? `<optgroup label="Bahasa lain">${other.map(opt).join('')}</optgroup>` : '') || '<option value="">(tidak ada suara di perangkat ini)</option>';
+  const pick = voices.find(v => v.voiceURI === S.voiceURI) || id[0] || other.find(v => /^en/i.test(v.lang)) || other[0];
+  if (pick) { sel.value = pick.voiceURI; S.voiceURI = pick.voiceURI; }
+  $('#voiceNote').textContent = !voices.length ? 'Suara belum tersedia di browser ini. Anda tetap bisa memakai rekaman/unggah audio per adegan.'
+    : !id.length ? 'Perangkat ini belum punya suara Bahasa Indonesia. Windows: Settings → Time & Language → Speech → tambah “Indonesian”. Atau pakai Chrome/Edge (punya suara online).'
+    : 'Suara berasal dari perangkat/browser Anda, jadi pilihan suara berbeda di tiap komputer.';
+}
+if (hasTTS) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; setTimeout(loadVoices, 800); }
+else $('#voiceNote').textContent = 'Browser ini tidak mendukung Teks→Suara. Pakai rekaman/unggah audio per adegan.';
+
+function splitText(text) {
+  const out = [], re = /[^.!?\n]+[.!?]*["')]*\s*|\n+/g; let m;
+  while ((m = re.exec(text))) {
+    let s = m.index, str = m[0];
+    if (!str.trim()) continue;
+    while (str.length > 180) {
+      let cut = str.lastIndexOf(',', 180); if (cut < 60) cut = str.lastIndexOf(' ', 180); if (cut < 30) cut = 180;
+      out.push({ s, e: s + cut + 1, str: str.slice(0, cut + 1) }); s += cut + 1; str = str.slice(cut + 1);
+    }
+    out.push({ s, e: s + str.length, str });
+  }
+  return out;
+}
+function speakTTS(sc) {
+  return new Promise(resolve => {
+    const parts = splitText(sc.text), v = voices.find(x => x.voiceURI === S.voiceURI);
+    let pi = 0, finished = false, curAdv = null;
+    drv = { mode: 'tts', sc, msc: 72 / S.rate, wordS: -1, wordE: -1, t0: now(), fallback: true, base: 0, cStart: now(), cEnd: 0 };
+    const d = drv;
+    const finish = () => { if (finished) return; finished = true; if (drv === d) drv = null; resolve(); };
+    S._stop = () => { if (hasTTS) speechSynthesis.cancel(); finish(); };
+    const simulate = async c => { d.fallback = true; d.base = c.s; d.cEnd = c.e; d.cStart = now(); await sleep(c.str.length * d.msc + 250); };
+    const next = async () => {
+      if (finished) return;
+      if (pi >= parts.length || S.stopFlag) return finish();
+      const c = parts[pi++];
+      if (!hasTTS || !voices.length) { d.silent = true; await simulate(c); return next(); }
+      const u = new SpeechSynthesisUtterance(c.str);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'id-ID';
+      u.rate = S.rate; u.pitch = S.pitch;
+      let adv = false, started = false, g1, g2, lastB = null;
+      const advance = () => { if (adv) return; adv = true; clearTimeout(g1); clearTimeout(g2); setTimeout(next, 40); };
+      curAdv = advance;
+      u.onstart = () => {
+        started = true; d.fallback = true; d.base = c.s; d.cEnd = c.e; d.cStart = now();
+        g2 = setTimeout(() => { speechSynthesis.cancel(); advance(); }, c.str.length * 200 / S.rate + 4000);
+      };
+      u.onboundary = e => {
+        if (e.name && e.name !== 'word') return;
+        const gi = c.s + e.charIndex, t = now();
+        if (lastB && gi > lastB.gi) d.msc = clamp(0.6 * d.msc + 0.4 * (t - lastB.t) / (gi - lastB.gi), 30, 220);
+        lastB = { gi, t };
+        d.fallback = false; d.wordS = gi;
+        let we = e.charLength ? gi + e.charLength : sc.text.slice(gi).search(/\s/);
+        if (!e.charLength) we = we < 0 ? sc.text.length : gi + we;
+        d.wordE = we; d.t0 = t;
+      };
+      u.onend = advance; u.onerror = advance;
+      g1 = setTimeout(async () => { if (started || adv) return; adv = true; speechSynthesis.cancel(); d.silent = true; await simulate(c); setTimeout(next, 40); }, 3000);
+      speechSynthesis.speak(u);
+    };
+    if (hasTTS) speechSynthesis.cancel();
+    setTimeout(next, 60);
+  });
+}
+
+/* =================== Suara: audio rekaman / unggahan =================== */
+let actx = null, recDest = null, tabCap = null;
+function getCtx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+function analyse(buf) {
+  const n = buf.length, sr = buf.sampleRate, fl = Math.round(sr / 60), frames = Math.ceil(n / fl);
+  const ch = []; for (let c = 0; c < buf.numberOfChannels; c++) ch.push(buf.getChannelData(c));
+  const rms = new Float32Array(frames), zc = new Float32Array(frames);
+  for (let f = 0; f < frames; f++) {
+    let s = 0, z = 0, prev = 0; const a = f * fl, b = Math.min(n, a + fl);
+    for (let i = a; i < b; i++) { let v = 0; for (const c of ch) v += c[i]; v /= ch.length; s += v * v; if ((v >= 0) !== (prev >= 0)) z++; prev = v; }
+    rms[f] = Math.sqrt(s / Math.max(1, b - a)); zc[f] = z / Math.max(1, b - a);
+  }
+  const sorted = Array.from(rms).sort((x, y) => x - y), p95 = sorted[Math.floor(sorted.length * 0.95)] || 1, floor = sorted[Math.floor(sorted.length * 0.2)] || 0;
+  const env = new Float32Array(frames), wz = new Float32Array(frames);
+  for (let f = 0; f < frames; f++) {
+    const r = (rms[Math.max(0, f - 1)] + rms[f] * 2 + rms[Math.min(frames - 1, f + 1)]) / 4;
+    env[f] = clamp(Math.pow(clamp((r - floor * 1.2) / (p95 - floor * 1.2 + 1e-6), 0, 1), 0.75), 0, 1);
+    wz[f] = clamp((zc[f] - 0.03) / 0.15, 0, 1) * 1.5 - 0.6;
+  }
+  return { env, wz };
+}
+function wordTimes(sc) {
+  const W = sc._words; if (!W.length || !sc.env) return;
+  let a = 0, b = sc.env.length - 1;
+  while (a < b && sc.env[a] < 0.12) a++;
+  while (b > a && sc.env[b] < 0.12) b--;
+  const t0 = a / 60, t1 = Math.max(t0 + 0.2, (b + 1) / 60), tot = W.reduce((s, w) => s + w.t.length + 1.5, 0);
+  let acc = 0; W.forEach(w => { w.at = t0 + (t1 - t0) * acc / tot; acc += w.t.length + 1.5; });
+}
+function playAudio(sc) {
+  return new Promise(resolve => {
+    const ctx = getCtx(), src = ctx.createBufferSource();
+    src.buffer = sc.audio; src.connect(ctx.destination);
+    if (recDest && !tabCap) src.connect(recDest);
+    let done = false;
+    const d = drv = { mode: 'audio', sc, t0: ctx.currentTime + 0.05 };
+    const finish = () => { if (done) return; done = true; if (drv === d) drv = null; resolve(); };
+    src.onended = finish;
+    S._stop = () => { try { src.stop(); } catch (e) { } finish(); };
+    src.start(d.t0);
+  });
+}
+async function setSceneAudio(i, buf, name) {
+  const sc = S.scenes[i]; if (!sc) return;
+  const a = analyse(buf); sc.audio = buf; sc.audioName = name; sc.env = a.env; sc.zcr = a.wz;
+  renderScenes(); toast(`Suara adegan ${i + 1} siap (${buf.duration.toFixed(1)} dtk). Naskah dipakai sebagai subtitle.`);
+}
+let micRec = null, micIdx = -1, micT0 = 0, micIv = null;
+async function toggleMic(i) {
+  if (micRec) { micRec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Browser ini tidak bisa merekam suara.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { return toast('Mikrofon tidak diizinkan. Izinkan akses mikrofon di browser lalu coba lagi.'); }
+  const chunksA = []; micRec = new MediaRecorder(stream); micIdx = i; micT0 = now();
+  micRec.ondataavailable = e => e.data.size && chunksA.push(e.data);
+  micRec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); clearInterval(micIv);
+    const blob = new Blob(chunksA, { type: micRec.mimeType }); micRec = null; micIdx = -1;
+    try { const buf = await getCtx().decodeAudioData(await blob.arrayBuffer()); await setSceneAudio(i, buf, 'Rekaman mikrofon'); }
+    catch (e) { toast('Rekaman gagal diproses.'); renderScenes(); }
   };
-  const tl = gsap.timeline({ repeat: -1, onUpdate: mark });
-  apply(S.keys[0], tl, 0);                                 // masuk ke pose 1
-  for (let i = 1; i < S.keys.length; i++) apply(S.keys[i], tl, i * d);
-  apply(S.keys[0], tl, S.keys.length * d);                 // kembali ke pose 1 → loop mulus
-  S.tl = tl;
-  const b = $('#btnPlay'); b.textContent = '■ Stop'; b.classList.add('on');
-};
+  micRec.start(); renderScenes();
+  micIv = setInterval(() => { const b = $(`.scene[data-i="${i}"] [data-a=rec]`); if (b) b.textContent = `■ Stop ${((now() - micT0) / 1000).toFixed(0)} dtk`; }, 300);
+}
 
-/* ---------------- Upload ---------------- */
+/* =================== Pemutar adegan =================== */
+async function playScene(i) {
+  const sc = S.scenes[i]; if (!sc) return;
+  S.cur = i; markCurScene(); prepScene(sc); applySceneVisual(i, true); capKey = '';
+  $('#sceneTag').textContent = `Adegan ${i + 1} dari ${S.scenes.length}`;
+  if (sc.audio) { wordTimes(sc); await playAudio(sc); }
+  else if (sc.text.trim()) await speakTTS(sc);
+  else await sleep(2000);
+  drv = null; capC.visible = false;
+}
+async function playAll(only) {
+  if (S.playing) return;
+  if (!S.av) { toast('Unggah foto atau pakai avatar contoh dulu (langkah 1).'); return false; }
+  if (!S.av.face) toast('Titik wajah belum diatur, jadi mulut tidak bergerak. Pakai “Atur titik manual”.');
+  S.playing = true; S.stopFlag = false; S._t0 = now(); updPlayBtns();
+  if (actx) actx.resume();
+  const list = only != null ? [only] : S.scenes.map((_, i) => i);
+  for (let k = 0; k < list.length && !S.stopFlag; k++) { await playScene(list[k]); if (!S.stopFlag && k < list.length - 1) await sleep(350); }
+  S.playing = false; drv = null; capC.visible = false; S._stop = null; updPlayBtns();
+  $('#sceneTag').textContent = '';
+  return true;
+}
+function stopAll() { S.stopFlag = true; if (S._stop) S._stop(); }
+function updPlayBtns() {
+  const lbl = S.playing && !S.recording ? '■ Stop' : '▶ Putar semua adegan';
+  $('#btnPlay').textContent = lbl; $('#btnPlay').classList.toggle('red', S.playing && !S.recording);
+  $('#btnPlay2').textContent = S.playing && !S.recording ? '■ Stop' : '▶ Putar';
+  $('#btnPlay').disabled = $('#btnPlay2').disabled = S.recording;
+  const t = $('#modeTag');
+  t.textContent = S.recording ? 'REC' : S.setup >= 0 ? 'ATUR WAJAH' : S.playing ? 'BICARA' : 'DIAM';
+  t.className = 'mode' + (S.recording ? ' rec' : S.setup >= 0 ? ' set' : S.playing ? ' talk' : '');
+}
+$('#btnPlay').onclick = $('#btnPlay2').onclick = () => S.playing ? stopAll() : playAll();
+
+/* =================== Export =================== */
+function estDuration() {
+  return S.scenes.reduce((s, sc) => s + (sc.audio ? sc.audio.duration : sc.text.trim() ? sc.text.length * 0.072 / S.rate + 0.4 : 2) + 0.35, 0) + 1.2;
+}
+async function exportVideo() {
+  if (S.recording) { stopAll(); return; }
+  if (!S.av) return toast('Unggah foto atau pakai avatar contoh dulu (langkah 1).');
+  if (!app.view.captureStream || !window.MediaRecorder) return toast('Browser ini belum bisa merekam video. Pakai Chrome atau Edge terbaru.');
+  if (S.playing) stopAll();
+  const ctx = getCtx(); await ctx.resume();
+  recDest = ctx.createMediaStreamDestination(); tabCap = null;
+  const ttsScenes = S.scenes.map((s, i) => !s.audio && s.text.trim() ? i + 1 : 0).filter(Boolean);
+  if (ttsScenes.length && $('#ttsCap').checked) {
+    try {
+      const st = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { suppressLocalAudioPlayback: false }, preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include' });
+      const at = st.getAudioTracks();
+      if (at.length) { ctx.createMediaStreamSource(new MediaStream(at)).connect(recDest); tabCap = st; }
+      else { st.getTracks().forEach(t => t.stop()); toast('Audio tab tidak ikut dibagikan — suara Teks→Suara tidak akan terekam.', 5000); }
+    } catch (e) { toast('Perekaman audio tab dibatalkan — lanjut tanpa suara Teks→Suara.', 4500); }
+  }
+  const types = $('#fmt').value === 'mp4'
+    ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+  const mime = types.find(t => MediaRecorder.isTypeSupported(t));
+  if (!mime) return toast('Tidak ada format video yang didukung browser ini.');
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  if ($('#fmt').value === 'mp4' && ext !== 'mp4') toast('Browser ini tidak bisa membuat MP4 — disimpan sebagai WebM.', 4000);
+  const stream = new MediaStream([...app.view.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128000 }), parts = [];
+  rec.ondataavailable = e => e.data.size && parts.push(e.data);
+  const stopped = new Promise(r => rec.onstop = r);
+  S.recording = true; S.showPtsWas = S.showPts; S.expT0 = now(); S.expDur = estDuration();
+  $('#btnExport').textContent = '■ Stop & simpan'; $('#btnExport').classList.add('red'); $('#bar').style.display = 'block';
+  $('#expInfo').textContent = ttsScenes.length && !tabCap ? `Catatan: adegan ${ttsScenes.join(', ')} memakai Teks→Suara — gerak mulut terekam, tetapi suaranya tidak ikut di video.` : 'Merekam…';
+  updPlayBtns();
+  rec.start(250);
+  await sleep(500);
+  await playAll();
+  await sleep(700);
+  rec.stop(); await stopped;
+  stream.getTracks().forEach(t => t.stop());
+  if (tabCap) tabCap.getTracks().forEach(t => t.stop());
+  recDest = null; tabCap = null; S.recording = false;
+  $('#btnExport').textContent = '● Export video'; $('#btnExport').classList.remove('red'); $('#bar').style.display = 'none';
+  updPlayBtns();
+  const blob = new Blob(parts, { type: mime.split(';')[0] });
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const name = `animesh-avatar-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${ext}`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  $('#expInfo').textContent = `Tersimpan: ${name} (${(blob.size / 1048576).toFixed(1)} MB).` + (ttsScenes.length && !tabCap ? ` Adegan ${ttsScenes.join(', ')} tanpa suara.` : '');
+  $('#c4').classList.add('done');
+}
+$('#btnExport').onclick = exportVideo;
+
+/* =================== Deteksi wajah & hapus latar (MediaPipe) =================== */
+let mpMod = null, fileset = null, faceLM = null, segm = null;
+async function mp() {
+  if (!mpMod) {
+    mpMod = await withTimeout(import(MP + '/vision_bundle.mjs'), 40000, 'library deteksi tidak termuat');
+    fileset = await mpMod.FilesetResolver.forVisionTasks(MP + '/wasm');
+  }
+  return mpMod;
+}
+async function detectFace(silentFallback) {
+  if (!S.av) return toast('Unggah foto dulu.');
+  faceStatus('Mendeteksi wajah… (pertama kali butuh ±10–30 detik untuk mengunduh model)', 'busy');
+  $('#btnDetect').disabled = true;
+  try {
+    const m = await mp();
+    if (!faceLM) faceLM = await withTimeout(m.FaceLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: MODEL_FACE, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1 }), 60000, 'model wajah tidak termuat');
+    const r = faceLM.detect(S.av.orig);
+    if (!r.faceLandmarks || !r.faceLandmarks.length) throw new Error('nf');
+    const L = r.faceLandmarks[0], w = S.av.w, h = S.av.h;
+    const p = i => ({ x: L[i].x * w, y: L[i].y * h });
+    const avg = (...a) => ({ x: a.reduce((s, i) => s + p(i).x, 0) / a.length, y: a.reduce((s, i) => s + p(i).y, 0) / a.length });
+    const dist = (i, j) => Math.hypot(p(i).x - p(j).x, p(i).y - p(j).y);
+    const eL = { ...avg(33, 133, 159, 145), hw: dist(33, 133) / 2 };
+    const eR = { ...avg(362, 263, 386, 374), hw: dist(362, 263) / 2 };
+    const mo = { x: (p(61).x + p(291).x) / 2, y: (p(13).y + p(14).y) / 2, hw: dist(61, 291) / 2 };
+    applyFace({ eL, eR, m: mo, forehead: p(10), chin: p(152), fw: dist(234, 454) });
+    faceStatus('✓ Wajah terdeteksi otomatis. Avatar siap bicara — lanjut ke langkah 2.', 'ok');
+    hint('Avatar siap. Tulis naskah di langkah 2 lalu tekan Putar.');
+  } catch (e) {
+    const nf = e.message === 'nf';
+    faceStatus(nf ? 'Wajah tidak terdeteksi di foto ini. Klik 3 titik secara manual (lihat petunjuk di atas preview).' : 'Deteksi otomatis tidak tersedia (' + e.message + '). Klik 3 titik secara manual.', 'warn');
+    startSetup();
+  } finally { $('#btnDetect').disabled = false; }
+}
+async function removeBg() {
+  if (!S.av) return toast('Unggah foto dulu.');
+  if (S.av.bgRemoved) { const raw = S.av.raw; setAvatar(S.av.orig, raw); $('#btnRmBg').textContent = 'Hapus latar foto'; return; }
+  $('#btnRmBg').disabled = true; faceStatus('Menghapus latar foto… (pertama kali mengunduh model)', 'busy');
+  try {
+    const m = await mp();
+    if (!segm) segm = await withTimeout(m.ImageSegmenter.createFromOptions(fileset, { baseOptions: { modelAssetPath: MODEL_SEG, delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true }), 60000, 'model latar tidak termuat');
+    const src = S.av.orig, res = segm.segment(src), masks = res.confidenceMasks, mk = masks[masks.length - 1];
+    const mw = mk.width, mh = mk.height, arr = mk.getAsFloat32Array().slice();
+    masks.forEach(x => x.close && x.close()); res.close && res.close();
+    const at = (fx, fy) => arr[Math.floor(fy * (mh - 1)) * mw + Math.floor(fx * (mw - 1))];
+    const centre = (at(.5, .45) + at(.5, .6)) / 2, corners = (at(.02, .02) + at(.98, .02)) / 2;
+    const inv = centre < corners;
+    const mc = document.createElement('canvas'); mc.width = mw; mc.height = mh;
+    const id = mc.getContext('2d').createImageData(mw, mh);
+    for (let i = 0; i < arr.length; i++) { const v = inv ? 1 - arr[i] : arr[i]; id.data[i * 4 + 3] = clamp((v - 0.15) / 0.7, 0, 1) * 255; }
+    mc.getContext('2d').putImageData(id, 0, 0);
+    const o = document.createElement('canvas'); o.width = src.width; o.height = src.height;
+    const g = o.getContext('2d'); g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'destination-in'; g.filter = 'blur(1.5px)'; g.drawImage(mc, 0, 0, o.width, o.height);
+    const raw = S.av.raw; setAvatar(o, raw, true);
+    $('#btnRmBg').textContent = 'Kembalikan latar asli';
+    faceStatus('✓ Latar foto dihapus. Pilih latar adegan di langkah 2.', 'ok');
+  } catch (e) { faceStatus('Hapus latar tidak tersedia (' + e.message + '). Tips: pakai PNG yang latarnya sudah dihapus (mis. remove.bg).', 'warn'); }
+  finally { $('#btnRmBg').disabled = false; }
+}
+$('#btnDetect').onclick = () => detectFace();
+$('#btnRmBg').onclick = removeBg;
+
+/* =================== Atur titik manual =================== */
+const SETUP_MSG = ['Klik tepat di tengah MATA KIRI (mata yang tampak di sisi kiri layar).', 'Sekarang klik tengah MATA KANAN.', 'Terakhir, klik di GARIS MULUT (celah antara bibir atas dan bawah).'];
+function startSetup() {
+  if (!S.av) return toast('Unggah foto dulu.');
+  if (S.playing) stopAll();
+  S.setup = 0; S.setupPts = []; S.blink = 0; S.open = 0; S.width = 0;
+  hint('Atur wajah — ' + SETUP_MSG[0]); toast(SETUP_MSG[0], 4000); updPlayBtns();
+}
+function evPos(e) { const r = app.view.getBoundingClientRect(); return new PIXI.Point((e.clientX - r.left) * S.W / r.width, (e.clientY - r.top) * S.H / r.height); }
+app.view.addEventListener('pointerdown', e => {
+  if (S.setup < 0 || !S.av) return;
+  const l = charC.toLocal(evPos(e));
+  if (l.x < -20 || l.y < -20 || l.x > S.av.w + 20 || l.y > S.av.h + 20) return toast('Klik di area foto.');
+  S.setupPts.push({ x: l.x, y: l.y }); S.setup++;
+  if (S.setup < 3) { hint('Atur wajah — ' + SETUP_MSG[S.setup]); toast(SETUP_MSG[S.setup], 4000); return; }
+  let [a, b, m] = S.setupPts; if (a.x > b.x) [a, b] = [b, a];
+  S.setup = -1; S.setupPts = [];
+  applyFace({ eL: a, eR: b, m });
+  faceStatus('✓ Titik wajah diatur manual. Perbesar/perkecil area mata & mulut di “Penyesuaian halus” bila perlu.', 'ok');
+  hint('Avatar siap. Tulis naskah di langkah 2 lalu tekan Putar.'); updPlayBtns();
+  S.showPtsFlash = now() + 2500;
+});
+$('#btnManual').onclick = startSetup;
+
+/* =================== Upload & contoh =================== */
 function bindDrop(dropId, inputId, cb) {
   const drop = $(dropId), inp = $(inputId);
-  const handle = async f => {
-    if (!f) return;
-    try { cb(await fileToCanvas(f)); } catch (err) { toast(err.message); }
-    inp.value = '';
-  };
+  const handle = async f => { if (!f) return; try { await cb(await fileToCanvas(f)); } catch (err) { toast(err.message); } inp.value = ''; };
   inp.addEventListener('change', () => handle(inp.files[0]));
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', e => handle(e.dataTransfer.files[0]));
 }
-bindDrop('#dropChar', '#fileChar', setCharacter);
-bindDrop('#dropSec', '#fileSec', setSecondary);
-
-/* ---------------- Karakter contoh ---------------- */
-$('#btnDemo').onclick = () => {
-  const c = document.createElement('canvas'); c.width = 600; c.height = 800;
-  const g = c.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = '#30343c'; g.lineWidth = 46;                       // kaki
-  g.beginPath(); g.moveTo(265, 620); g.lineTo(262, 770); g.moveTo(335, 620); g.lineTo(338, 770); g.stroke();
-  g.strokeStyle = '#f2b98c'; g.lineWidth = 40;                       // lengan
-  g.beginPath(); g.moveTo(222, 370); g.lineTo(150, 465); g.lineTo(96, 555);
-  g.moveTo(378, 370); g.lineTo(450, 465); g.lineTo(504, 555); g.stroke();
-  g.fillStyle = '#e85d04'; g.beginPath(); g.roundRect(205, 325, 190, 320, 46); g.fill();   // badan
-  g.fillStyle = '#f2b98c'; g.fillRect(278, 300, 44, 50);             // leher
-  g.beginPath(); g.arc(300, 205, 122, 0, 7); g.fill();               // kepala
-  g.fillStyle = '#30343c'; g.beginPath(); g.arc(300, 170, 126, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill();
-  for (const x of [255, 345]) {                                      // mata
-    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, 215, 22, 18, 0, 0, 7); g.fill();
-    g.fillStyle = '#1b1d22'; g.beginPath(); g.arc(x, 216, 9, 0, 7); g.fill();
+bindDrop('#dropFoto', '#fileFoto', c => { S.setup = -1; setAvatar(c); $('#btnRmBg').textContent = 'Hapus latar foto'; detectFace(); });
+bindDrop('#dropBg', '#fileBg', c => {
+  c._id = Date.now(); S.bgImg = c;
+  $('#thBg').style.backgroundImage = `url(${c.toDataURL('image/jpeg', .7)})`; $('#thBg').textContent = '';
+  const sc = S.scenes[S.cur]; if (sc) { sc.bg = 'gambar'; renderScenes(); }
+  applySceneVisual(S.cur); save(); toast('Gambar latar dipasang di adegan yang sedang dipilih.');
+});
+function demoAvatar() {
+  const c = document.createElement('canvas'); c.width = 800; c.height = 1000;
+  const g = c.getContext('2d');
+  const skin = '#f1bf98', skinD = '#dca37c';
+  g.fillStyle = '#e85d04'; g.beginPath(); g.moveTo(90, 1000); g.bezierCurveTo(110, 790, 230, 720, 400, 715); g.bezierCurveTo(570, 720, 690, 790, 710, 1000); g.fill();
+  g.fillStyle = '#c94f02'; g.beginPath(); g.moveTo(330, 722); g.lineTo(400, 800); g.lineTo(470, 722); g.fill();
+  g.fillStyle = skinD; g.fillRect(345, 600, 110, 130);
+  g.fillStyle = skin; g.beginPath(); g.moveTo(400, 722); g.lineTo(340, 722); g.lineTo(345, 650); g.lineTo(455, 650); g.lineTo(460, 722); g.fill();
+  g.fillStyle = '#2b2522'; g.beginPath(); g.ellipse(400, 355, 225, 250, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = skin; g.beginPath(); g.ellipse(400, 410, 190, 235, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(212, 420, 28, 48, 0, 0, Math.PI * 2); g.ellipse(588, 420, 28, 48, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2b2522'; g.beginPath(); g.moveTo(200, 360); g.bezierCurveTo(230, 160, 570, 150, 605, 360); g.bezierCurveTo(560, 250, 430, 230, 300, 290); g.bezierCurveTo(250, 310, 225, 340, 200, 360); g.fill();
+  for (const x of [325, 475]) {
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, 405, 40, 25, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(x + 3, 406, 17, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(x + 3, 406, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 8, 400, 4, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#2b2522'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 42, 352); g.quadraticCurveTo(x, 335, x + 42, 350); g.stroke();
   }
-  g.strokeStyle = '#8a3b2a'; g.lineWidth = 6;                        // mulut
-  g.beginPath(); g.moveTo(272, 276); g.quadraticCurveTo(300, 290, 328, 276); g.stroke();
-  setCharacter(c);
-  $('#eyeR').value = 4; $('#mouthR').value = 5.5;
-  ['#eyeR', '#mouthR'].forEach(s => $(s).dispatchEvent(new Event('input')));
-  const P = (t, x, y) => addPin(x, y, t, x, y);
-  P('eye', 255, 215); P('eye', 345, 215); P('mouth', 300, 279);
-  S.chain = 1; P('joint', 300, 95); P('joint', 300, 330); P('joint', 300, 610);        // tulang punggung
-  S.chain = 2; P('joint', 222, 370); P('joint', 150, 465); P('joint', 96, 555);        // lengan kiri
-  S.chain = 3; P('joint', 378, 370); P('joint', 450, 465); P('joint', 504, 555);       // lengan kanan
-  S.chain = 4; P('joint', 262, 765); P('joint', 338, 765);                            // kaki (jangkar)
-  S.chain = 5;
-  hint('Karakter contoh siap: seret pin tangan, geser slider, atau nyalakan Auto-Idle.');
+  g.strokeStyle = skinD; g.lineWidth = 7; g.beginPath(); g.moveTo(400, 430); g.quadraticCurveTo(388, 480, 402, 492); g.stroke();
+  g.fillStyle = 'rgba(240,120,110,.25)'; g.beginPath(); g.ellipse(290, 490, 38, 22, 0, 0, 7); g.ellipse(510, 490, 38, 22, 0, 0, 7); g.fill();
+  g.fillStyle = '#c45b55'; g.beginPath(); g.moveTo(340, 548); g.quadraticCurveTo(400, 528, 460, 548); g.quadraticCurveTo(400, 590, 340, 548); g.fill();
+  g.strokeStyle = '#8f3a36'; g.lineWidth = 3; g.beginPath(); g.moveTo(342, 548); g.quadraticCurveTo(400, 556, 458, 548); g.stroke();
+  S.setup = -1;
+  setAvatar(c, { eL: { x: 325, y: 405, hw: 40 }, eR: { x: 475, y: 405, hw: 40 }, m: { x: 400, y: 549, hw: 60 }, forehead: { x: 400, y: 200 }, chin: { x: 400, y: 642 }, fw: 380 });
+  $('#btnRmBg').textContent = 'Hapus latar foto';
+  faceStatus('✓ Avatar contoh siap bicara. Tekan ▶ Putar untuk mencoba.', 'ok');
+  hint('Avatar contoh siap. Tekan ▶ Putar, atau ubah naskah di langkah 2.');
+}
+$('#btnDemo').onclick = demoAvatar;
+
+/* =================== Daftar adegan =================== */
+const bgOptions = sel => Object.entries(BGS).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>Latar: ${v.name}</option>`).join('');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function renderScenes() {
+  $('#scenes').innerHTML = S.scenes.map((sc, i) => `
+    <div class="scene${i === S.cur ? ' cur' : ''}" data-i="${i}">
+      <div class="sh"><b>Adegan ${i + 1}</b>
+        <button data-a="play" title="Putar adegan ini">▶</button>
+        <button data-a="up" title="Naikkan"${i ? '' : ' disabled'}>↑</button>
+        <button data-a="down" title="Turunkan"${i < S.scenes.length - 1 ? '' : ' disabled'}>↓</button>
+        <button data-a="del" title="Hapus adegan"${S.scenes.length > 1 ? '' : ' disabled'}>✕</button></div>
+      <textarea data-f="text" rows="3" placeholder="Tulis kalimat yang akan diucapkan avatar…">${esc(sc.text)}</textarea>
+      <div class="r2"><select data-f="bg">${bgOptions(sc.bg)}</select><input type="text" data-f="title" placeholder="Judul di layar (opsional)" value="${esc(sc.title)}"></div>
+      <div class="r2">
+        <span class="vs${sc.audio ? ' has' : ''}">${sc.audio ? `Suara: ${esc(sc.audioName)} · ${sc.audio.duration.toFixed(1)} dtk (naskah = subtitle)` : 'Suara: Teks → Suara otomatis'}</span>
+        <button data-a="rec" class="sm${micIdx === i ? ' red' : ''}">${micIdx === i ? '■ Stop' : '● Rekam suara'}</button>
+        <label class="btn sm">Unggah audio<input type="file" accept="audio/*" data-a="upl" hidden></label>
+        ${sc.audio ? '<button data-a="clr" class="sm">Pakai TTS lagi</button>' : ''}
+      </div>
+    </div>`).join('');
+}
+function markCurScene() { $$('.scene').forEach(el => el.classList.toggle('cur', +el.dataset.i === S.cur)); }
+$('#scenes').addEventListener('input', e => {
+  const el = e.target.closest('.scene'), f = e.target.dataset.f; if (!el || !f) return;
+  const i = +el.dataset.i, sc = S.scenes[i]; sc[f] = e.target.value;
+  if (f === 'bg' && sc.bg === 'gambar' && !S.bgImg) toast('Unggah gambar latar di langkah 3.');
+  if (f !== 'text') applySceneVisual(i);
+  save();
+});
+$('#scenes').addEventListener('focusin', e => {
+  const el = e.target.closest('.scene'); if (!el) return;
+  const i = +el.dataset.i; if (i !== S.cur && !S.playing) { S.cur = i; markCurScene(); applySceneVisual(i); }
+});
+$('#scenes').addEventListener('change', async e => {
+  if (e.target.dataset.a !== 'upl') return;
+  const i = +e.target.closest('.scene').dataset.i, f = e.target.files[0]; if (!f) return;
+  try { const buf = await getCtx().decodeAudioData(await f.arrayBuffer()); await setSceneAudio(i, buf, f.name); }
+  catch (err) { toast('File audio tidak bisa dibaca. Pakai MP3, WAV, M4A, atau OGG.'); }
+});
+$('#scenes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.closest('.scene').dataset.i, a = b.dataset.a, L = S.scenes;
+  if (a === 'play') { if (S.playing) stopAll(); setTimeout(() => playAll(i), 80); }
+  else if (a === 'up' && i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; S.cur = i - 1; renderScenes(); save(); }
+  else if (a === 'down' && i < L.length - 1) { [L[i + 1], L[i]] = [L[i], L[i + 1]]; S.cur = i + 1; renderScenes(); save(); }
+  else if (a === 'del' && L.length > 1) { L.splice(i, 1); S.cur = Math.min(S.cur, L.length - 1); renderScenes(); applySceneVisual(S.cur); save(); }
+  else if (a === 'rec') toggleMic(i);
+  else if (a === 'clr') { Object.assign(L[i], { audio: null, audioName: '', env: null, zcr: null }); renderScenes(); }
+});
+$('#btnAddScene').onclick = () => {
+  const last = S.scenes[S.scenes.length - 1];
+  S.scenes.push(newScene('', last ? last.bg : 'abu')); S.cur = S.scenes.length - 1;
+  renderScenes(); applySceneVisual(S.cur); save();
+  const ta = $(`.scene[data-i="${S.cur}"] textarea`); if (ta) ta.focus();
 };
 
-/* ---------------- Export ---------------- */
-function download(blob, ext) {
-  const d = new Date(), z = n => String(n).padStart(2, '0');
-  const name = `animesh-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${ext}`;
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 15000);
-  $('#recInfo').textContent = `Tersimpan: ${name} (${(blob.size / 1048576).toFixed(2)} MB)`;
-  $('#c4').classList.add('done');
-}
-function loadScript(src) {
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Gagal memuat ' + src)); document.head.appendChild(s); });
-}
-let gifWorker = null, stopRec = null;
-const GIF_CDN = 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/';
-
-function setRec(on) {
-  S.recording = on; mark(); refreshUI();
-  const b = $('#btnRec'); b.textContent = on ? '■ Stop & simpan' : '● Record'; b.classList.toggle('on', on);
-  $('#bar').style.display = on ? 'block' : 'none';
-  if (!on) { $('#bar i').style.width = '0'; stopRec = null; }
-}
-function runTimer(secs, done) {
-  const t0 = performance.now();
-  const iv = setInterval(() => {
-    const k = (performance.now() - t0) / (secs * 1000);
-    $('#bar i').style.width = Math.min(100, k * 100) + '%';
-    $('#recInfo').textContent = `Merekam… ${Math.max(0, secs - k * secs).toFixed(1)} dtk`;
-    if (k >= 1) finish();
-  }, 100);
-  let ended = false;
-  const finish = () => { if (ended) return; ended = true; clearInterval(iv); done(); };
-  stopRec = finish;
-}
-
-function recordVideo(fmt, secs) {
-  if (!window.MediaRecorder || !app.view.captureStream) return toast('Browser ini belum mendukung perekaman kanvas. Coba Chrome/Edge terbaru.');
-  const mp4 = ['video/mp4;codecs=avc1.42E01E', 'video/mp4'];
-  const webm = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-  const order = fmt === 'mp4' ? mp4.concat(webm) : webm.concat(mp4);
-  const mime = order.find(m => MediaRecorder.isTypeSupported(m));
-  if (!mime) return toast('Tidak ada format video yang didukung browser ini.');
-  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-  if (fmt === 'mp4' && ext !== 'mp4') toast('Browser ini tidak bisa merekam MP4 — disimpan sebagai WebM.');
-  const stream = app.view.captureStream(30), chunks = [];
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 });
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-  rec.onstop = () => {
-    stream.getTracks().forEach(t => t.stop()); setRec(false);
-    download(new Blob(chunks, { type: mime.split(';')[0] }), ext);
-  };
-  setRec(true); rec.start(200);
-  runTimer(secs, () => rec.state !== 'inactive' && rec.stop());
-}
-
-async function recordGif(secs) {
-  $('#recInfo').textContent = 'Menyiapkan encoder GIF…';
-  try {
-    if (!window.GIF) await loadScript(GIF_CDN + 'gif.js');
-    if (!gifWorker) {
-      const r = await fetch(GIF_CDN + 'gif.worker.js'); if (!r.ok) throw new Error('worker');
-      gifWorker = URL.createObjectURL(new Blob([await r.text()], { type: 'application/javascript' }));
-    }
-  } catch (err) { $('#recInfo').textContent = ''; return toast('Encoder GIF gagal dimuat. Gunakan format WebM.'); }
-  const k = Math.min(1, 480 / app.view.width);
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(app.view.width * k); cv.height = Math.round(app.view.height * k);
-  const ctx = cv.getContext('2d', { willReadFrequently: true });
-  const fps = 12, gif = new GIF({ workers: 2, quality: 10, workerScript: gifWorker, width: cv.width, height: cv.height });
-  setRec(true);
-  const grab = setInterval(() => { ctx.drawImage(app.view, 0, 0, cv.width, cv.height); gif.addFrame(ctx, { copy: true, delay: Math.round(1000 / fps) }); }, 1000 / fps);
-  runTimer(secs, () => {
-    clearInterval(grab); setRec(false);
-    $('#btnRec').disabled = true;
-    gif.on('progress', p => { $('#recInfo').textContent = `Menyusun GIF… ${Math.round(p * 100)}%`; });
-    gif.on('finished', blob => { $('#btnRec').disabled = false; download(blob, 'gif'); });
-    gif.render();
+/* =================== Kontrol =================== */
+function seg(id, cb) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); save();
   });
 }
-
-$('#btnRec').onclick = () => {
-  if (stopRec) return stopRec();
-  if (!S.char) return toast('Unggah gambar karakter dulu (langkah 1).');
-  if (S.add) { S.add = false; }
-  const fmt = $('#fmt').value, secs = +$('#secs').value;
-  fmt === 'gif' ? recordGif(secs) : recordVideo(fmt, secs);
+const setSeg = (id, v) => $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+seg('#layout', v => { S.layout = v; layoutAll(); });
+seg('#ratio', v => setRatio(v));
+seg('#capSize', v => { S.capSize = v; capKey = ''; });
+seg('#capStyle', v => { S.capStyle = v; capKey = ''; });
+function range(id, fmt, set) {
+  const el = $(id), lab = $(id + 'V'), show = () => { if (lab) lab.textContent = fmt(+el.value); };
+  el.addEventListener('input', () => { set(+el.value); show(); save(); }); show();
+  return () => { set(+el.value); show(); };
+}
+const pct = v => v + '%';
+const R = [
+  range('#zoom', pct, v => { S.zoom = v / 100; layoutAll(); }),
+  range('#offX', v => (v > 0 ? '+' : '') + v, v => { S.offX = v / 100; layoutAll(); }),
+  range('#offY', v => (v > 0 ? '+' : '') + v, v => { S.offY = v / 100; layoutAll(); }),
+  range('#eyeK', pct, v => { S.eyeK = v / 100; }),
+  range('#mouthK', pct, v => { S.mouthK = v / 100; }),
+  range('#head', pct, v => { S.headAmp = v / 100; }),
+  range('#rate', v => (v / 100).toFixed(1) + '×', v => { S.rate = v / 100; }),
+  range('#pitch', v => (v / 100).toFixed(1), v => { S.pitch = v / 100; })
+];
+$('#breath').onchange = e => { S.breath = e.target.checked; save(); };
+$('#blinkAuto').onchange = e => { S.blinkAuto = e.target.checked; save(); };
+$('#showPts').onchange = e => { S.showPts = e.target.checked; };
+$('#capOn').onchange = e => { S.capOn = e.target.checked; save(); };
+$('#voice').onchange = e => { S.voiceURI = e.target.value; save(); };
+$('#btnVoiceTest').onclick = () => {
+  if (!hasTTS || !voices.length) return toast('Tidak ada suara Teks→Suara di perangkat ini.');
+  speechSynthesis.cancel();
+  const v = voices.find(x => x.voiceURI === S.voiceURI), u = new SpeechSynthesisUtterance(/^en/i.test(v && v.lang) ? 'Hello, this is my voice.' : 'Halo, ini suara saya.');
+  if (v) { u.voice = v; u.lang = v.lang; } u.rate = S.rate; u.pitch = S.pitch; speechSynthesis.speak(u);
 };
-$('#bgCol').addEventListener('input', e => { app.renderer.background.color = e.target.value; });
+$('#btnTalkTest').onclick = () => {
+  if (!S.av || !S.av.face) return toast('Siapkan avatar & titik wajah dulu.');
+  if (S.playing) return;
+  const sc = { id: -1, text: 'Halo, apa kabar? Saya avatar Anda.' }; prepScene(sc);
+  S.playing = true; updPlayBtns();
+  drv = { mode: 'tts', sc, msc: 75, fallback: true, base: 0, cStart: now(), cEnd: sc.text.length };
+  setTimeout(() => { drv = null; S.playing = false; capC.visible = false; updPlayBtns(); }, sc.text.length * 75 + 300);
+};
 
-/* ---------------- Loop ---------------- */
+/* =================== Kedip & loop utama =================== */
+function blinkLoop() {
+  gsap.delayedCall(gsap.utils.random(2, 5), () => {
+    if (S.blinkAuto && S.setup < 0) gsap.to(S, { blink: 1, duration: 0.085, ease: 'power2.in', yoyo: true, repeat: 1, onComplete: blinkLoop });
+    else blinkLoop();
+  });
+}
+blinkLoop();
+let headS = 0;
 app.ticker.add(() => {
-  if (!S.dirty) return;
-  S.dirty = false;
-  updateMesh(); drawOverlay(); drawPins(); syncSliders();
+  const t = now() / 1000;
+  let tO = 0, tW = 0, wi = -1, sc = drv && drv.sc;
+  if (drv && drv.mode === 'tts') {
+    let ci;
+    if (drv.fallback) { ci = drv.base + Math.floor((now() - drv.cStart) / drv.msc); if (ci >= drv.cEnd) ci = -1; }
+    else { ci = drv.wordS + Math.floor((now() - drv.t0) / drv.msc); if (ci >= drv.wordE) ci = -1; }
+    const v = vis(ci >= 0 ? sc.text[ci] : ''); tO = v[0] * (0.85 + 0.15 * Math.sin(t * 23)); tW = v[1];
+    wi = wordAt(sc, drv.fallback ? (ci >= 0 ? ci : drv.base) : drv.wordS);
+  } else if (drv && drv.mode === 'audio') {
+    const tt = actx.currentTime - drv.t0, f = Math.floor(tt * 60);
+    if (f >= 0 && f < sc.env.length) { tO = sc.env[f]; tW = sc.zcr[f] * Math.min(1, tO * 3); }
+    const W = sc._words; if (W && W.length) { for (let i = 0; i < W.length; i++) { if (W[i].at <= tt) wi = i; else break; } if (wi < 0) wi = 0; }
+  }
+  S.open += (tO - S.open) * 0.5; S.width += (tW - S.width) * 0.3;
+  if (S.open < 0.002) S.open = 0;
+  const A = S.av;
+  if (A) {
+    headS += ((drv ? 1 : 0.35) - headS) * 0.05;
+    charC.scale.set(1, S.breath && S.setup < 0 ? 1 + 0.009 * Math.sin(t * 1.65) : 1);
+    if (A.face) {
+      if (S.setup < 0) {
+        const k = S.headAmp * headS, F = A.face;
+        const th = 0.032 * k * (0.6 * Math.sin(t * 0.9) + 0.4 * Math.sin(t * 2.1 + 1.3));
+        moveHead(th, F.fh * 0.012 * k * Math.sin(t * 0.7 + 0.5), F.fh * (0.008 * k * Math.sin(t * 1.3) + 0.014 * S.open * S.headAmp));
+      } else moveHead(0, 0, 0);
+    }
+    const flash = S.showPtsFlash && now() < S.showPtsFlash;
+    const sp = S.showPts; if (flash) S.showPts = true;
+    updateMesh(); drawOverlay();
+    S.showPts = sp;
+  }
+  showCaption(sc, drv ? wi : -1);
+  if (S.recording) $('#bar i').style.width = Math.min(100, (now() - S.expT0) / 10 / S.expDur) + '%';
 });
-refreshUI();
-window.__animesh = { S, app, addPin, mls };   // untuk debug di console
+
+/* =================== Simpan pengaturan =================== */
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      scenes: S.scenes.map(s => ({ text: s.text, bg: s.bg === 'gambar' ? 'abu' : s.bg, title: s.title })),
+      ratio: S.ratio, layout: S.layout, voiceURI: S.voiceURI, capOn: S.capOn, capSize: S.capSize, capStyle: S.capStyle, breath: S.breath, blinkAuto: S.blinkAuto,
+      rng: Object.fromEntries(['zoom', 'offX', 'offY', 'eyeK', 'mouthK', 'head', 'rate', 'pitch'].map(k => [k, +$('#' + k).value]))
+    }));
+  } catch (e) { }
+}
+function load() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { }
+  if (d && d.scenes && d.scenes.length) S.scenes = d.scenes.map(s => newScene(s.text || '', BGS[s.bg] ? s.bg : 'abu', s.title || ''));
+  else S.scenes = [
+    newScene('Halo, selamat datang! Saya asisten virtual Anda. Video ini dibuat langsung di browser, tanpa aplikasi tambahan.', 'kantor', 'Selamat Datang'),
+    newScene('Cukup unggah foto, tulis naskah, lalu tekan export. Mudah, bukan?', 'oranye', '')
+  ];
+  if (d) {
+    Object.assign(S, { layout: d.layout || 'center', voiceURI: d.voiceURI || '', capOn: d.capOn !== false, capSize: d.capSize || 'm', capStyle: d.capStyle || 'stroke', breath: d.breath !== false, blinkAuto: d.blinkAuto !== false });
+    if (d.rng) for (const k in d.rng) if ($('#' + k)) $('#' + k).value = d.rng[k];
+    if (RATIOS[d.ratio]) { S.ratio = d.ratio; [S.W, S.H] = RATIOS[d.ratio]; app.renderer.resize(S.W, S.H); }
+  }
+  setSeg('#layout', S.layout); setSeg('#ratio', S.ratio); setSeg('#capSize', S.capSize); setSeg('#capStyle', S.capStyle);
+  $('#capOn').checked = S.capOn; $('#breath').checked = S.breath; $('#blinkAuto').checked = S.blinkAuto;
+  R.forEach(f => f());
+  if (hasTTS) loadVoices();
+}
+load();
+renderScenes(); fitCanvas(); layoutAll(); applySceneVisual(0); updPlayBtns();
+window.__studio = { S, app, applyFace, setSceneAudio, playAll, mls, get drv() { return drv; } };
 })();
 </script>
 </body>

@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animesh — Animasi Bebas</title>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#111111; --muted:#5b6170; --line:#e3e5ea;
+    --accent:#e85d04; --accent2:#ff6b00; --accent-soft:#fff1e6;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .app{display:flex;height:100vh;gap:14px;padding:14px}
+  .panel{flex:0 0 30%;min-width:290px;max-width:440px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+  .stage{flex:1 1 70%;min-width:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 2px 0}
+  .brand b{font-size:18px;font-weight:800;letter-spacing:.2px}
+  .brand span{color:var(--muted);font-size:12px}
+  .logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:800}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:9px}
+  .badge{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+  .card.done .badge{background:#1f9d55}
+  p.help{margin:0 0 10px;color:var(--ink);font-weight:600;font-size:13px}
+  p.tip{margin:8px 0 0;color:var(--muted);font-size:12px}
+  .drop{display:flex;align-items:center;gap:10px;border:1.5px dashed #c9cdd6;border-radius:10px;padding:10px;cursor:pointer;margin-bottom:8px;background:#fafbfc}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop input{display:none}
+  .thumb{flex:0 0 44px;width:44px;height:44px;border-radius:8px;background:#eceef2 center/contain no-repeat;display:grid;place-items:center;color:#9aa0ad;font-weight:800}
+  .drop b{display:block;font-size:13px}
+  .drop small{color:var(--muted)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row + .row{margin-top:8px}
+  button{font:inherit;font-weight:700;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:8px 12px;cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent2);color:#fff}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.rec.on{background:#c81e1e;border-color:#c81e1e}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.wide{flex:1 1 auto}
+  .seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;width:100%}
+  .seg button{flex:1;border:0;border-radius:0;padding:8px 2px;font-size:13px;min-width:0}
+  .seg button + button{border-left:1.5px solid var(--line)}
+  .seg button.on{background:var(--accent-soft);color:var(--accent)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  label.sl{display:block;font-weight:700;font-size:13px;margin-top:10px}
+  label.sl span{float:right;color:var(--muted);font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0 0}
+  select,input[type=color]{font:inherit;border:1.5px solid var(--line);border-radius:9px;padding:7px 8px;background:#fff;color:var(--ink)}
+  input[type=color]{padding:2px;width:40px;height:36px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{display:inline-flex;align-items:center;gap:4px;background:#f1f2f5;border-radius:99px;padding:3px 4px 3px 9px;font-size:12px;font-weight:700}
+  .chip button{border:0;background:transparent;padding:0 5px;font-size:14px;line-height:1;color:var(--muted)}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px;border-radius:10px;background:#fafbfc;border:1px solid var(--line);font-weight:700}
+  .sw{position:relative;width:46px;height:26px;flex:0 0 46px}
+  .sw input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer;position:absolute;z-index:1}
+  .sw i{position:absolute;inset:0;background:#cfd3db;border-radius:99px;transition:.2s}
+  .sw i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+  .sw input:checked + i{background:var(--accent)}
+  .sw input:checked + i:after{left:23px}
+  hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  .bar{height:8px;background:#eceef2;border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+  .bar i{display:block;height:100%;width:0;background:var(--accent)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .topbar b{font-weight:800}
+  .topbar span{color:var(--muted);font-size:12px;text-align:right}
+  .mode{display:inline-block;padding:3px 9px;border-radius:99px;background:#f1f2f5;font-size:12px;font-weight:800}
+  .mode.add{background:var(--accent);color:#fff}
+  .mode.rec{background:#c81e1e;color:#fff}
+  #wrap{position:relative;flex:1;min-height:0}
+  #wrap canvas{display:block;touch-action:none}
+  #empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);pointer-events:none;padding:20px}
+  #empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:10px;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+  #toast.show{opacity:1}
+  @media (max-width:860px){
+    .app{flex-direction:column;height:auto;padding:10px}
+    .stage{order:-1;position:sticky;top:0;z-index:5}
+    #wrap{height:48vh;flex:none}
+    .panel{flex:none;max-width:none;min-width:0;overflow:visible}
+    .topbar > span{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= PANEL KIRI ================= -->
+  <aside class="panel">
+    <div class="brand"><div class="logo">A</div><div style="flex:1"><b>Animesh</b><br><span>Animasi bebas · 100% di browser</span></div><a href="./" style="color:var(--accent);font-weight:800;text-decoration:none;font-size:13px">← Avatar Bicara</a></div>
+
+    <section class="card" id="c1">
+      <h2><span class="badge">1</span>Upload</h2>
+      <p class="help">Unggah gambar karakter — ia langsung bergerak. PNG tanpa latar paling bagus. Gambar kedua opsional.</p>
+      <label class="drop" id="dropChar">
+        <div class="thumb" id="thChar">1</div>
+        <div><b>Gambar 1 — Karakter Utama</b><small>PNG / JPG · klik atau seret ke sini</small></div>
+        <input type="file" id="fileChar" accept="image/png,image/jpeg">
+      </label>
+      <label class="drop" id="dropSec">
+        <div class="thumb" id="thSec">2</div>
+        <div><b>Gambar 2 — Background / Aksesori</b><small>PNG / JPG · opsional</small></div>
+        <input type="file" id="fileSec" accept="image/png,image/jpeg">
+      </label>
+      <div class="seg" id="secMode">
+        <button data-v="bg" class="on">Sebagai Background</button>
+        <button data-v="acc">Sebagai Aksesori</button>
+      </div>
+      <div id="accCtl" style="display:none">
+        <label class="sl">Ukuran aksesori <span id="accV">100%</span></label>
+        <input type="range" id="accScale" min="10" max="300" value="100">
+        <p class="tip">Seret aksesori langsung di kanvas untuk memindahkannya.</p>
+      </div>
+      <div class="row"><button id="btnDemo" class="wide">Belum punya gambar? Coba karakter contoh</button></div>
+    </section>
+
+    <section class="card" id="c2">
+      <h2><span class="badge">2</span>Set Pins <small style="font-weight:600;color:var(--muted)">(opsional)</small></h2>
+      <p class="help">Lewati jika cukup gerak instan. Untuk menekuk tangan/kepala atau kedip & bicara: pilih jenis pin, nyalakan Add Pins, klik pada karakter.</p>
+      <div class="seg" id="pinType">
+        <button data-v="joint" class="on"><i class="dot" style="background:#e85d04"></i>Sendi</button>
+        <button data-v="eye"><i class="dot" style="background:#1d6fe0"></i>Mata</button>
+        <button data-v="mouth"><i class="dot" style="background:#d6246e"></i>Mulut</button>
+      </div>
+      <div class="row">
+        <button id="btnAdd" class="primary wide">＋ Add Pins: OFF</button>
+        <button id="btnChain" title="Pin sendi berikutnya memulai tulang baru">Tulang baru</button>
+      </div>
+      <div class="row">
+        <button id="btnUndo">Hapus terakhir</button>
+        <button id="btnClear">Hapus semua</button>
+        <button id="btnReset">Reset pose</button>
+      </div>
+      <div class="chips" id="pinList"></div>
+      <p class="tip">Sendi berurutan (bahu → siku → tangan) tersambung jadi tulang. Beri juga pin di bagian yang harus diam (pinggul, kepala) sebagai jangkar. Klik ganda pin untuk menghapus.</p>
+    </section>
+
+    <section class="card" id="c3">
+      <h2><span class="badge">3</span>Animate</h2>
+      <p class="help">Pilih gaya gerak instan — langsung jalan tanpa pin.</p>
+      <div class="seg" id="preset">
+        <button data-v="none">Diam</button><button data-v="sway" class="on">Goyang</button><button data-v="bounce">Lompat</button><button data-v="float">Melayang</button><button data-v="jelly">Kenyal</button>
+      </div>
+      <div class="toggle" style="margin-bottom:12px"><span>Auto-Idle (napas + kedip)</span>
+        <span class="sw"><input type="checkbox" id="idle"><i></i></span></div>
+      <p class="help">Punya pin? Seret pin di kanvas untuk menekuk karakter, atau pakai slider.</p>
+      <label class="sl">Mouth Open / Close <span id="mouthV">0%</span></label>
+      <input type="range" id="mouth" min="0" max="100" value="0">
+      <label class="sl">Eye Blink <span id="blinkV">0%</span></label>
+      <input type="range" id="blink" min="0" max="100" value="0">
+      <label class="sl">Luas area mata <span id="eyeRV"></span></label>
+      <input type="range" id="eyeR" min="1" max="15" step="0.25" value="4.5">
+      <label class="sl">Luas area mulut <span id="mouthRV"></span></label>
+      <input type="range" id="mouthR" min="1" max="20" step="0.25" value="7">
+
+      <hr>
+      <p class="help">Gerak pose (GSAP timeline): atur pose → Simpan pose, ulangi, lalu Play.</p>
+      <div class="row">
+        <button id="btnKey" class="wide">Simpan pose (<span id="keyN">0</span>)</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnKeyClr">Kosongkan</button>
+      </div>
+      <label class="sl">Durasi antar pose <span id="durV">0.8 dtk</span></label>
+      <input type="range" id="dur" min="0.2" max="3" step="0.1" value="0.8">
+      <div class="row"><select id="ease" style="flex:1">
+        <option value="sine.inOut">Easing: halus (sine)</option>
+        <option value="power2.inOut">Easing: tegas (power2)</option>
+        <option value="back.inOut(1.6)">Easing: memantul (back)</option>
+        <option value="elastic.out(1,0.5)">Easing: karet (elastic)</option>
+        <option value="none">Easing: linear</option>
+      </select></div>
+    </section>
+
+    <section class="card" id="c4">
+      <h2><span class="badge">4</span>Export</h2>
+      <p class="help">Tekan Record. Hasil terunduh otomatis saat selesai.</p>
+      <div class="row">
+        <select id="fmt" style="flex:1">
+          <option value="webm">Video WebM</option>
+          <option value="mp4">Video MP4 (bila browser mendukung)</option>
+          <option value="gif">GIF</option>
+        </select>
+        <select id="secs">
+          <option value="3">3 dtk</option><option value="5" selected>5 dtk</option>
+          <option value="8">8 dtk</option><option value="10">10 dtk</option><option value="15">15 dtk</option>
+        </select>
+        <input type="color" id="bgCol" value="#eef0f3" title="Warna latar kanvas">
+      </div>
+      <div class="row"><button id="btnRec" class="primary rec wide">● Record</button></div>
+      <div class="bar" id="bar"><i></i></div>
+      <p class="tip" id="recInfo">Pin & garis tulang disembunyikan otomatis saat merekam.</p>
+    </section>
+  </aside>
+
+  <!-- ================= KANVAS KANAN ================= -->
+  <main class="stage">
+    <div class="topbar">
+      <div><b>Canvas</b> &nbsp;<span class="mode" id="modeTag">POSE</span></div>
+      <span id="hint">Mulai dari langkah 1: unggah gambar karakter.</span>
+    </div>
+    <div id="wrap">
+      <div id="empty"><div><b>Belum ada karakter</b>Unggah Gambar 1 atau tekan “Coba karakter contoh”.</div></div>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const wrap = $('#wrap');
+
+if (!window.PIXI || !window.gsap) {
+  $('#empty').innerHTML = '<div><b>Gagal memuat library</b>Pixi.js / GSAP tidak termuat dari CDN. Periksa koneksi internet lalu muat ulang.</div>';
+  return;
+}
+
+/* ---------------- Pixi setup ---------------- */
+const app = new PIXI.Application({
+  width: Math.max(wrap.clientWidth, 100), height: Math.max(wrap.clientHeight, 100),
+  backgroundColor: 0xeef0f3, antialias: true,
+  resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true,
+  preserveDrawingBuffer: true
+});
+wrap.appendChild(app.view);
+
+const bgLayer = new PIXI.Container();
+const charC   = new PIXI.Container();   // posisi + skala fit ke kanvas
+const motionC = new PIXI.Container();   // gerak instan (lompat, melayang, kenyal)
+const body    = new PIXI.Container();   // skala napas (pivot di kaki)
+const overlay = new PIXI.Graphics();    // rongga mulut & garis kelopak
+const pinG    = new PIXI.Graphics();    // pin & tulang
+charC.addChild(motionC); motionC.addChild(body);
+app.stage.addChild(bgLayer, charC);
+
+/* ---------------- State ---------------- */
+const S = {
+  char: null,          // {w,h}
+  mesh: null, rest: null, cols: 0, rows: 0,
+  pins: [], nextId: 1, chain: 1,
+  add: false, pinType: 'joint',
+  mouth: 0, blink: 0, eyeR: 4.5, mouthR: 7, bend: 0,
+  secMode: 'bg', bg: null, acc: null, accBase: 1,
+  keys: [], tl: null, recording: false, dirty: true, fit: 1
+};
+const COLORS = { joint: 0xe85d04, eye: 0x1d6fe0, mouth: 0xd6246e };
+const NAMES  = { joint: 'Sendi', eye: 'Mata', mouth: 'Mulut' };
+const mark = () => { S.dirty = true; };
+
+/* ---------------- Util ---------------- */
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function hint(msg) { $('#hint').textContent = msg; }
+
+function fileToCanvas(file, maxSide = 2048) {
+  return new Promise((res, rej) => {
+    if (!/^image\/(png|jpeg)$/.test(file.type)) return rej(new Error('Format harus PNG atau JPG'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Gambar tidak bisa dibaca')); };
+    img.src = url;
+  });
+}
+
+/* ---------------- Layout ---------------- */
+function layout() {
+  const W = app.screen.width, H = app.screen.height;
+  if (S.bg) {
+    const k = Math.max(W / S.bg.texture.width, H / S.bg.texture.height);
+    S.bg.scale.set(k); S.bg.position.set(W / 2, H / 2);
+  }
+  if (S.char) {
+    S.fit = Math.min(W * 0.8 / S.char.w, H * 0.86 / S.char.h);
+    charC.scale.set(S.fit);
+    charC.position.set(W / 2, H * 0.95);
+  }
+  mark();
+}
+new ResizeObserver(() => {
+  if (S.recording) return;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (w < 10 || h < 10) return;
+  app.renderer.resize(w, h); layout();
+}).observe(wrap);
+
+/* ---------------- Karakter & mesh ---------------- */
+function setCharacter(canvas) {
+  stopTimeline();
+  body.removeChildren();
+  if (S.mesh) S.mesh.destroy();
+  S.pins = []; S.keys = []; S.chain = 1; S.nextId = 1;
+  const tex = PIXI.Texture.from(canvas);
+  const w = canvas.width, h = canvas.height, seg = 56;
+  const cols = Math.max(8, Math.round(seg * w / Math.max(w, h))) + 1;
+  const rows = Math.max(8, Math.round(seg * h / Math.max(w, h))) + 1;
+  const mesh = new PIXI.SimplePlane(tex, cols, rows);
+  S.mesh = mesh; S.cols = cols; S.rows = rows; S.char = { w, h };
+  S.rest = new Float32Array(cols * rows * 2);
+  for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i += 2) {
+    S.rest[i] = c / (cols - 1) * w; S.rest[i + 1] = r / (rows - 1) * h;
+  }
+  body.pivot.set(w / 2, h); body.position.set(0, 0);
+  body.addChild(mesh, overlay);
+  if (S.acc) body.addChild(S.acc);
+  body.addChild(pinG);
+  $('#empty').style.display = 'none';
+  $('#thChar').style.backgroundImage = `url(${canvas.toDataURL()})`; $('#thChar').textContent = '';
+  $('#c1').classList.add('done');
+  S._flat = false;
+  layout(); refreshUI();
+  setIdle(true); setPreset('sway');
+  hint('Karakter sudah bergerak! Pilih gaya gerak, lalu tekan Record. Pin bersifat opsional.');
+}
+
+function setSecondary(canvas) {
+  S.secCanvas = canvas;
+  $('#thSec').style.backgroundImage = `url(${canvas.toDataURL()})`; $('#thSec').textContent = '';
+  applySecondary();
+}
+function applySecondary() {
+  if (S.bg)  { S.bg.destroy();  S.bg = null; }
+  if (S.acc) { S.acc.destroy(); S.acc = null; }
+  $('#accCtl').style.display = (S.secMode === 'acc' && S.secCanvas) ? '' : 'none';
+  if (!S.secCanvas) return;
+  const sp = new PIXI.Sprite(PIXI.Texture.from(S.secCanvas));
+  sp.anchor.set(0.5);
+  if (S.secMode === 'bg') { S.bg = sp; bgLayer.addChild(sp); }
+  else {
+    S.acc = sp;
+    const cw = S.char ? S.char.w : 600, ch = S.char ? S.char.h : 800;
+    S.accBase = cw * 0.35 / sp.texture.width;
+    sp.scale.set(S.accBase * $('#accScale').value / 100);
+    sp.position.set(cw / 2, ch * 0.12);
+    if (S.char) body.addChildAt(sp, body.getChildIndex(pinG));
+  }
+  layout();
+}
+
+/* ---------------- Deformasi: Moving Least Squares (rigid) ----------------
+   Setiap pin punya posisi asal (rx,ry) dan posisi sekarang (x,y).
+   Tiap vertex mesh dipetakan dengan rotasi+translasi terbaik berbobot jarak,
+   sehingga gambar melengkung seperti karet tanpa sobek/terpotong.            */
+const out = [0, 0];
+function mls(x, y) {
+  const P = S.pins, n = P.length;
+  if (!n) { out[0] = x; out[1] = y; return out; }
+  let sw = 0, px = 0, py = 0, qx = 0, qy = 0;
+  for (let i = 0; i < n; i++) {
+    const p = P[i], dx = x - p.rx, dy = y - p.ry;
+    const d2 = dx * dx + dy * dy + 0.01, w = 1 / (d2 * Math.sqrt(d2));   // bobot 1/d^3: pengaruh pin lebih lokal
+    p._w = w; sw += w; px += w * p.rx; py += w * p.ry; qx += w * p.x; qy += w * p.y;
+  }
+  px /= sw; py /= sw; qx /= sw; qy /= sw;
+  let a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    const p = P[i], ax = p.rx - px, ay = p.ry - py, bx = p.x - qx, by = p.y - qy;
+    a += p._w * (ax * bx + ay * by); b += p._w * (ax * by - ay * bx);
+  }
+  const len = Math.hypot(a, b);
+  const c = len > 1e-9 ? a / len : 1, s = len > 1e-9 ? b / len : 0;
+  const vx = x - px, vy = y - py;
+  out[0] = qx + vx * c - vy * s; out[1] = qy + vx * s + vy * c;
+  return out;
+}
+
+function updateMesh() {
+  if (!S.mesh) return;
+  const buf = S.mesh.geometry.getBuffer('aVertexPosition'), d = buf.data, R = S.rest;
+  const M = Math.max(S.char.w, S.char.h);
+  const er = S.eyeR / 100 * M, mr = S.mouthR / 100 * M;
+  const feats = S.pins.filter(p => p.type !== 'joint');
+  if (!S.pins.length && !S.bend && S._flat) return;   // tak ada yang berubah
+  S._flat = !S.pins.length && !S.bend;
+  const bl = S.blink * 0.95, mo = S.mouth;
+  for (let i = 0; i < R.length; i += 2) {
+    let x = R[i], y = R[i + 1];
+    for (let k = 0; k < feats.length; k++) {
+      const f = feats[k], dx = x - f.rx, dy = y - f.ry;
+      if (f.type === 'eye') {
+        if (bl > 0.001) {            // kelopak: cubit vertikal ke garis mata
+          const ry = er * 0.7, g = Math.exp(-(dx * dx / (er * er) + dy * dy / (ry * ry)));
+          y = f.ry + dy * (1 - bl * g);
+        }
+      } else if (mo > 0.001 && dy > 0) {   // rahang: dorong area di bawah garis mulut
+        const ry = mr * 1.6, g = Math.exp(-(dx * dx / (mr * mr) + dy * dy / (ry * ry)));
+        const t = Math.min(1, dy / (mr * 0.25)), sm = t * t * (3 - 2 * t);
+        y += mo * mr * 0.55 * g * sm;
+      }
+    }
+    const o = mls(x, y), kb = 1 - R[i + 1] / S.char.h;
+    d[i] = o[0] + S.bend * kb * kb * S.char.h; d[i + 1] = o[1];
+  }
+  buf.update();
+}
+
+function drawOverlay() {
+  overlay.clear();
+  if (!S.char) return;
+  const M = Math.max(S.char.w, S.char.h);
+  const er = S.eyeR / 100 * M, mr = S.mouthR / 100 * M;
+  for (const f of S.pins) {
+    if (f.type === 'mouth' && S.mouth > 0.03) {
+      const ry = S.mouth * mr * 0.27, rx = mr * 0.42 * (0.8 + 0.2 * S.mouth), pts = [];
+      for (let k = 0; k < 28; k++) {
+        const a = k / 28 * Math.PI * 2;
+        const o = mls(f.rx + Math.cos(a) * rx, f.ry + ry + Math.sin(a) * ry);
+        pts.push(o[0], o[1]);
+      }
+      overlay.beginFill(0x2b0d10, Math.min(1, S.mouth * 3)).drawPolygon(pts).endFill();
+    }
+    if (f.type === 'eye' && S.blink > 0.55) {
+      overlay.lineStyle({ width: Math.max(1, er * 0.09), color: 0x2a1a14, alpha: (S.blink - 0.55) / 0.45 * 0.8, cap: 'round' });
+      for (let k = 0; k <= 10; k++) {
+        const t = k / 10 * 2 - 1;
+        const o = mls(f.rx + t * er * 0.75, f.ry + er * 0.1 * (1 - t * t));
+        k ? overlay.lineTo(o[0], o[1]) : overlay.moveTo(o[0], o[1]);
+      }
+      overlay.lineStyle(0);
+    }
+  }
+}
+
+function drawPins() {
+  pinG.clear();
+  pinG.visible = !S.recording;
+  if (!S.char || S.recording) return;
+  const u = 1 / S.fit, M = Math.max(S.char.w, S.char.h);
+  // tulang: sambungan antar sendi dalam satu rantai
+  const last = {};
+  for (const p of S.pins) {
+    if (p.type !== 'joint') continue;
+    const q = last[p.chain];
+    if (q) {
+      pinG.lineStyle({ width: 5 * u, color: 0xffffff, alpha: 0.9, cap: 'round' }).moveTo(q.x, q.y).lineTo(p.x, p.y);
+      pinG.lineStyle({ width: 2.5 * u, color: 0xe85d04, alpha: 1, cap: 'round' }).moveTo(q.x, q.y).lineTo(p.x, p.y);
+    }
+    last[p.chain] = p;
+  }
+  for (const p of S.pins) {
+    if (p.type !== 'joint') {
+      const r = (p.type === 'eye' ? S.eyeR : S.mouthR) / 100 * M;
+      pinG.lineStyle({ width: 1.5 * u, color: COLORS[p.type], alpha: 0.55 }).drawCircle(p.x, p.y, r);
+    }
+    pinG.lineStyle({ width: 2.5 * u, color: 0xffffff, alpha: 1 });
+    pinG.beginFill(COLORS[p.type]).drawCircle(p.x, p.y, (p === drag ? 9 : 7) * u).endFill();
+  }
+  pinG.lineStyle(0);
+}
+
+/* ---------------- Pin ops ---------------- */
+function addPin(lx, ly, type = S.pinType, restX, restY) {
+  let rx = restX, ry = restY;
+  if (rx === undefined) {
+    // balik deformasi secara lokal: cari vertex terdekat pada mesh yang sedang ditekuk
+    const d = S.mesh.geometry.getBuffer('aVertexPosition').data, R = S.rest;
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < d.length; i += 2) {
+      const dd = (d[i] - lx) ** 2 + (d[i + 1] - ly) ** 2;
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    rx = R[best] + (lx - d[best]); ry = R[best + 1] + (ly - d[best + 1]);
+    const m = Math.max(S.char.w, S.char.h) * 0.06;
+    if (rx < -m || ry < -m || rx > S.char.w + m || ry > S.char.h + m) { toast('Klik di area gambar karakter.'); return null; }
+  }
+  const p = { id: S.nextId++, type, chain: S.chain, rx, ry, x: lx, y: ly };
+  S.pins.push(p); refreshUI(); mark(); return p;
+}
+function removePin(p) {
+  S.pins = S.pins.filter(q => q !== p); refreshUI(); mark();
+}
+function refreshUI() {
+  const n = { joint: 0, eye: 0, mouth: 0 };
+  $('#pinList').innerHTML = S.pins.map(p => {
+    n[p.type]++;
+    return `<span class="chip"><i class="dot" style="background:#${COLORS[p.type].toString(16).padStart(6, '0')}"></i>${NAMES[p.type]} ${n[p.type]}<button data-id="${p.id}" title="Hapus">×</button></span>`;
+  }).join('');
+  $('#c2').classList.toggle('done', S.pins.length > 0);
+  $('#keyN').textContent = S.keys.length;
+  $('#btnAdd').textContent = '＋ Add Pins: ' + (S.add ? 'ON' : 'OFF');
+  $('#btnAdd').classList.toggle('on', S.add);
+  const tag = $('#modeTag');
+  tag.textContent = S.recording ? 'REC' : S.add ? 'ADD PINS' : 'POSE';
+  tag.className = 'mode' + (S.recording ? ' rec' : S.add ? ' add' : '');
+  app.view.style.cursor = S.add ? 'crosshair' : 'default';
+}
+$('#pinList').addEventListener('click', e => {
+  const id = +e.target.dataset.id; if (!id) return;
+  const p = S.pins.find(q => q.id === id); if (p) removePin(p);
+});
+
+/* ---------------- Pointer di kanvas ---------------- */
+let drag = null, dragAcc = null;
+const tmp = new PIXI.Point();
+function evPos(e) { const r = app.view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function toLocal(pt) { return body.toLocal(new PIXI.Point(pt.x, pt.y)); }
+function hitPin(pt, rad) {
+  let best = null, bd = rad * rad;
+  for (const p of S.pins) {
+    body.toGlobal(tmp.set(p.x, p.y), tmp);
+    const dd = (tmp.x - pt.x) ** 2 + (tmp.y - pt.y) ** 2;
+    if (dd <= bd) { bd = dd; best = p; }
+  }
+  return best;
+}
+app.view.addEventListener('pointerdown', e => {
+  if (S.recording) return;
+  if (!S.char) { toast('Unggah gambar karakter dulu (langkah 1).'); return; }
+  const pt = evPos(e), rad = e.pointerType === 'touch' ? 24 : 14;
+  const p = hitPin(pt, rad);
+  if (p) {
+    if (S.tl) stopTimeline();
+    drag = p; app.view.setPointerCapture(e.pointerId); mark(); return;
+  }
+  if (S.add) {
+    const l = toLocal(pt), np = addPin(l.x, l.y);
+    if (np && S.pins.length === 1) hint('Tambah pin lain. Setelah selesai, matikan Add Pins lalu seret pin.');
+    return;
+  }
+  if (S.acc && S.acc.getBounds().contains(pt.x, pt.y)) {
+    const l = toLocal(pt);
+    dragAcc = { dx: S.acc.x - l.x, dy: S.acc.y - l.y }; app.view.setPointerCapture(e.pointerId); return;
+  }
+  if (!S.pins.length) toast('Nyalakan Add Pins untuk menaruh pin (langkah 2).');
+});
+app.view.addEventListener('pointermove', e => {
+  if (!drag && !dragAcc) {
+    if (S.char && !S.add) app.view.style.cursor = hitPin(evPos(e), 14) ? 'grab' : 'default';
+    return;
+  }
+  const l = toLocal(evPos(e));
+  if (drag) { drag.x = l.x; drag.y = l.y; mark(); }
+  else { S.acc.position.set(l.x + dragAcc.dx, l.y + dragAcc.dy); }
+});
+const endDrag = () => { if (drag) { drag = null; mark(); } dragAcc = null; };
+app.view.addEventListener('pointerup', endDrag);
+app.view.addEventListener('pointercancel', endDrag);
+app.view.addEventListener('dblclick', e => { const p = hitPin(evPos(e), 14); if (p) removePin(p); });
+app.view.addEventListener('contextmenu', e => { e.preventDefault(); const p = hitPin(evPos(e), 14); if (p) removePin(p); });
+
+/* ---------------- Kontrol panel ---------------- */
+function seg(id, cb) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    cb(b.dataset.v);
+  });
+}
+seg('#pinType', v => { S.pinType = v; if (!S.add && S.char) { S.add = true; refreshUI(); } });
+seg('#secMode', v => { S.secMode = v; applySecondary(); });
+
+$('#btnAdd').onclick = () => {
+  if (!S.char) return toast('Unggah gambar karakter dulu (langkah 1).');
+  S.add = !S.add; refreshUI();
+  hint(S.add ? 'Mode Add Pins: klik pada karakter untuk menaruh pin.' : 'Mode Pose: seret pin untuk menekuk karakter.');
+};
+$('#btnChain').onclick = () => { S.chain++; toast('Pin sendi berikutnya memulai tulang baru.'); };
+$('#btnUndo').onclick = () => { if (S.pins.length) removePin(S.pins[S.pins.length - 1]); };
+$('#btnClear').onclick = () => { stopTimeline(); S.pins = []; S.keys = []; S.chain = 1; refreshUI(); mark(); };
+$('#btnReset').onclick = () => {
+  stopTimeline();
+  S.pins.forEach(p => gsap.to(p, { x: p.rx, y: p.ry, duration: 0.45, ease: 'power2.out', onUpdate: mark }));
+};
+
+function bindRange(id, lab, fmt, set) {
+  const el = $(id), show = () => { $(lab).textContent = fmt(+el.value); };
+  el.addEventListener('input', () => { set(+el.value); show(); mark(); });
+  show();
+}
+bindRange('#mouth', '#mouthV', v => v + '%', v => { S.mouth = v / 100; warnFeat('mouth'); });
+bindRange('#blink', '#blinkV', v => v + '%', v => { S.blink = v / 100; warnFeat('eye'); });
+bindRange('#eyeR', '#eyeRV', v => v + '%', v => { S.eyeR = v; });
+bindRange('#mouthR', '#mouthRV', v => v + '%', v => { S.mouthR = v; });
+bindRange('#dur', '#durV', v => v.toFixed(1) + ' dtk', () => {});
+bindRange('#accScale', '#accV', v => v + '%', v => { if (S.acc) S.acc.scale.set(S.accBase * v / 100); });
+let warned = {};
+function warnFeat(t) {
+  if (warned[t] || S.pins.some(p => p.type === t)) return;
+  warned[t] = 1; toast(`Belum ada pin ${NAMES[t]}. Taruh pin ${NAMES[t]} dulu di langkah 2.`);
+}
+function syncSliders() {
+  const m = Math.round(S.mouth * 100), b = Math.round(S.blink * 100);
+  if (+$('#mouth').value !== m) { $('#mouth').value = m; $('#mouthV').textContent = m + '%'; }
+  if (+$('#blink').value !== b) { $('#blink').value = b; $('#blinkV').textContent = b + '%'; }
+}
+
+/* ---------------- Auto-idle (GSAP) ---------------- */
+let breathTw = null, blinkCall = null, blinkTw = null;
+function blinkLoop() {
+  blinkCall = gsap.delayedCall(gsap.utils.random(1.8, 4.5), () => {
+    blinkTw = gsap.to(S, { blink: 1, duration: 0.09, ease: 'power2.in', yoyo: true, repeat: 1, onUpdate: mark, onComplete: blinkLoop });
+  });
+}
+function setIdle(on) {
+  $('#idle').checked = on;
+  breathTw && breathTw.kill(); blinkCall && blinkCall.kill(); blinkTw && blinkTw.kill();
+  if (on) {
+    breathTw = gsap.fromTo(body.scale, { x: 1, y: 1 }, { y: 1.028, x: 0.994, duration: 1.9, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    blinkLoop();
+  } else {
+    gsap.to(body.scale, { x: 1, y: 1, duration: 0.3 });
+    gsap.to(S, { blink: 0, duration: 0.1, onUpdate: mark });
+  }
+}
+$('#idle').addEventListener('change', e => {
+  if (e.target.checked && !S.char) { e.target.checked = false; return toast('Unggah gambar karakter dulu.'); }
+  setIdle(e.target.checked);
+});
+
+/* ---------------- Gerak instan (tanpa pin) ---------------- */
+let presetTw = [];
+function setPreset(name) {
+  presetTw.forEach(t => t.kill()); presetTw = [];
+  gsap.set(motionC, { x: 0, y: 0, rotation: 0 }); gsap.set(motionC.scale, { x: 1, y: 1 });
+  S.bend = 0; mark();
+  document.querySelectorAll('#preset button').forEach(b => b.classList.toggle('on', b.dataset.v === name));
+  if (!S.char || name === 'none') return;
+  const h = S.char.h, loop = { yoyo: true, repeat: -1, ease: 'sine.inOut' };
+  if (name === 'sway') {
+    presetTw.push(gsap.fromTo(S, { bend: -0.05 }, { bend: 0.05, duration: 1.5, onUpdate: mark, ...loop }));
+  } else if (name === 'float') {
+    presetTw.push(gsap.fromTo(motionC, { y: 0 }, { y: -0.045 * h, duration: 1.7, ...loop }));
+    presetTw.push(gsap.fromTo(motionC, { rotation: -0.035 }, { rotation: 0.035, duration: 2.5, ...loop }));
+  } else if (name === 'jelly') {
+    presetTw.push(gsap.fromTo(motionC.scale, { x: 0.96, y: 1.04 }, { x: 1.05, y: 0.95, duration: 0.45, ...loop }));
+    presetTw.push(gsap.fromTo(S, { bend: -0.025 }, { bend: 0.025, duration: 0.9, onUpdate: mark, ...loop }));
+  } else if (name === 'bounce') {
+    const sc = motionC.scale, tl = gsap.timeline({ repeat: -1, repeatDelay: 0.25 });
+    tl.to(sc, { x: 1.07, y: 0.92, duration: 0.16, ease: 'power2.out' })
+      .to(sc, { x: 0.96, y: 1.05, duration: 0.12 })
+      .to(motionC, { y: -0.08 * h, duration: 0.3, ease: 'power2.out' }, '<')
+      .to(motionC, { y: 0, duration: 0.3, ease: 'power2.in' })
+      .to(sc, { x: 1.08, y: 0.9, duration: 0.09 })
+      .to(sc, { x: 1, y: 1, duration: 0.5, ease: 'elastic.out(1,0.45)' });
+    presetTw.push(tl);
+  }
+}
+seg('#preset', v => { if (!S.char) return toast('Unggah gambar karakter dulu (langkah 1).'); setPreset(v); });
+
+/* ---------------- Pose keyframes (GSAP timeline) ---------------- */
+$('#btnKey').onclick = () => {
+  if (!S.pins.length) return toast('Taruh pin dulu, lalu atur pose.');
+  const k = { mouth: S.mouth, blink: S.blink, pins: {} };
+  S.pins.forEach(p => { k.pins[p.id] = [p.x, p.y]; });
+  S.keys.push(k); refreshUI();
+  toast(`Pose ${S.keys.length} tersimpan.` + (S.keys.length === 1 ? ' Ubah pose lalu simpan lagi.' : ''));
+};
+$('#btnKeyClr').onclick = () => { stopTimeline(); S.keys = []; refreshUI(); };
+function stopTimeline() {
+  if (S.tl) { S.tl.kill(); S.tl = null; }
+  const b = $('#btnPlay'); b.textContent = '▶ Play'; b.classList.remove('on');
+}
+$('#btnPlay').onclick = () => {
+  if (S.tl) return stopTimeline();
+  if (S.keys.length < 2) return toast('Simpan minimal 2 pose untuk dimainkan.');
+  const d = +$('#dur').value, ease = $('#ease').value, idleBlink = $('#idle').checked;
+  const apply = (k, tl, at) => {
+    S.pins.forEach(p => { const v = k.pins[p.id]; if (v) tl.to(p, { x: v[0], y: v[1], duration: d, ease }, at); });
+    const feat = { mouth: k.mouth, duration: d, ease: 'sine.inOut' };
+    if (!idleBlink) feat.blink = k.blink;
+    tl.to(S, feat, at);
+  };
+  const tl = gsap.timeline({ repeat: -1, onUpdate: mark });
+  apply(S.keys[0], tl, 0);                                 // masuk ke pose 1
+  for (let i = 1; i < S.keys.length; i++) apply(S.keys[i], tl, i * d);
+  apply(S.keys[0], tl, S.keys.length * d);                 // kembali ke pose 1 → loop mulus
+  S.tl = tl;
+  const b = $('#btnPlay'); b.textContent = '■ Stop'; b.classList.add('on');
+};
+
+/* ---------------- Upload ---------------- */
+function bindDrop(dropId, inputId, cb) {
+  const drop = $(dropId), inp = $(inputId);
+  const handle = async f => {
+    if (!f) return;
+    try { cb(await fileToCanvas(f)); } catch (err) { toast(err.message); }
+    inp.value = '';
+  };
+  inp.addEventListener('change', () => handle(inp.files[0]));
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => handle(e.dataTransfer.files[0]));
+}
+bindDrop('#dropChar', '#fileChar', setCharacter);
+bindDrop('#dropSec', '#fileSec', setSecondary);
+
+/* ---------------- Karakter contoh ---------------- */
+$('#btnDemo').onclick = () => {
+  const c = document.createElement('canvas'); c.width = 600; c.height = 800;
+  const g = c.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#30343c'; g.lineWidth = 46;                       // kaki
+  g.beginPath(); g.moveTo(265, 620); g.lineTo(262, 770); g.moveTo(335, 620); g.lineTo(338, 770); g.stroke();
+  g.strokeStyle = '#f2b98c'; g.lineWidth = 40;                       // lengan
+  g.beginPath(); g.moveTo(222, 370); g.lineTo(150, 465); g.lineTo(96, 555);
+  g.moveTo(378, 370); g.lineTo(450, 465); g.lineTo(504, 555); g.stroke();
+  g.fillStyle = '#e85d04'; g.beginPath(); g.roundRect(205, 325, 190, 320, 46); g.fill();   // badan
+  g.fillStyle = '#f2b98c'; g.fillRect(278, 300, 44, 50);             // leher
+  g.beginPath(); g.arc(300, 205, 122, 0, 7); g.fill();               // kepala
+  g.fillStyle = '#30343c'; g.beginPath(); g.arc(300, 170, 126, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill();
+  for (const x of [255, 345]) {                                      // mata
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, 215, 22, 18, 0, 0, 7); g.fill();
+    g.fillStyle = '#1b1d22'; g.beginPath(); g.arc(x, 216, 9, 0, 7); g.fill();
+  }
+  g.strokeStyle = '#8a3b2a'; g.lineWidth = 6;                        // mulut
+  g.beginPath(); g.moveTo(272, 276); g.quadraticCurveTo(300, 290, 328, 276); g.stroke();
+  setCharacter(c);
+  $('#eyeR').value = 4; $('#mouthR').value = 5.5;
+  ['#eyeR', '#mouthR'].forEach(s => $(s).dispatchEvent(new Event('input')));
+  const P = (t, x, y) => addPin(x, y, t, x, y);
+  P('eye', 255, 215); P('eye', 345, 215); P('mouth', 300, 279);
+  S.chain = 1; P('joint', 300, 95); P('joint', 300, 330); P('joint', 300, 610);        // tulang punggung
+  S.chain = 2; P('joint', 222, 370); P('joint', 150, 465); P('joint', 96, 555);        // lengan kiri
+  S.chain = 3; P('joint', 378, 370); P('joint', 450, 465); P('joint', 504, 555);       // lengan kanan
+  S.chain = 4; P('joint', 262, 765); P('joint', 338, 765);                            // kaki (jangkar)
+  S.chain = 5;
+  hint('Karakter contoh siap: seret pin tangan, geser slider, atau nyalakan Auto-Idle.');
+};
+
+/* ---------------- Export ---------------- */
+function download(blob, ext) {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const name = `animesh-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${ext}`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+  $('#recInfo').textContent = `Tersimpan: ${name} (${(blob.size / 1048576).toFixed(2)} MB)`;
+  $('#c4').classList.add('done');
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Gagal memuat ' + src)); document.head.appendChild(s); });
+}
+let gifWorker = null, stopRec = null;
+const GIF_CDN = 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/';
+
+function setRec(on) {
+  S.recording = on; mark(); refreshUI();
+  const b = $('#btnRec'); b.textContent = on ? '■ Stop & simpan' : '● Record'; b.classList.toggle('on', on);
+  $('#bar').style.display = on ? 'block' : 'none';
+  if (!on) { $('#bar i').style.width = '0'; stopRec = null; }
+}
+function runTimer(secs, done) {
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    const k = (performance.now() - t0) / (secs * 1000);
+    $('#bar i').style.width = Math.min(100, k * 100) + '%';
+    $('#recInfo').textContent = `Merekam… ${Math.max(0, secs - k * secs).toFixed(1)} dtk`;
+    if (k >= 1) finish();
+  }, 100);
+  let ended = false;
+  const finish = () => { if (ended) return; ended = true; clearInterval(iv); done(); };
+  stopRec = finish;
+}
+
+function recordVideo(fmt, secs) {
+  if (!window.MediaRecorder || !app.view.captureStream) return toast('Browser ini belum mendukung perekaman kanvas. Coba Chrome/Edge terbaru.');
+  const mp4 = ['video/mp4;codecs=avc1.42E01E', 'video/mp4'];
+  const webm = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const order = fmt === 'mp4' ? mp4.concat(webm) : webm.concat(mp4);
+  const mime = order.find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime) return toast('Tidak ada format video yang didukung browser ini.');
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  if (fmt === 'mp4' && ext !== 'mp4') toast('Browser ini tidak bisa merekam MP4 — disimpan sebagai WebM.');
+  const stream = app.view.captureStream(30), chunks = [];
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 });
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop()); setRec(false);
+    download(new Blob(chunks, { type: mime.split(';')[0] }), ext);
+  };
+  setRec(true); rec.start(200);
+  runTimer(secs, () => rec.state !== 'inactive' && rec.stop());
+}
+
+async function recordGif(secs) {
+  $('#recInfo').textContent = 'Menyiapkan encoder GIF…';
+  try {
+    if (!window.GIF) await loadScript(GIF_CDN + 'gif.js');
+    if (!gifWorker) {
+      const r = await fetch(GIF_CDN + 'gif.worker.js'); if (!r.ok) throw new Error('worker');
+      gifWorker = URL.createObjectURL(new Blob([await r.text()], { type: 'application/javascript' }));
+    }
+  } catch (err) { $('#recInfo').textContent = ''; return toast('Encoder GIF gagal dimuat. Gunakan format WebM.'); }
+  const k = Math.min(1, 480 / app.view.width);
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(app.view.width * k); cv.height = Math.round(app.view.height * k);
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const fps = 12, gif = new GIF({ workers: 2, quality: 10, workerScript: gifWorker, width: cv.width, height: cv.height });
+  setRec(true);
+  const grab = setInterval(() => { ctx.drawImage(app.view, 0, 0, cv.width, cv.height); gif.addFrame(ctx, { copy: true, delay: Math.round(1000 / fps) }); }, 1000 / fps);
+  runTimer(secs, () => {
+    clearInterval(grab); setRec(false);
+    $('#btnRec').disabled = true;
+    gif.on('progress', p => { $('#recInfo').textContent = `Menyusun GIF… ${Math.round(p * 100)}%`; });
+    gif.on('finished', blob => { $('#btnRec').disabled = false; download(blob, 'gif'); });
+    gif.render();
+  });
+}
+
+$('#btnRec').onclick = () => {
+  if (stopRec) return stopRec();
+  if (!S.char) return toast('Unggah gambar karakter dulu (langkah 1).');
+  if (S.add) { S.add = false; }
+  const fmt = $('#fmt').value, secs = +$('#secs').value;
+  fmt === 'gif' ? recordGif(secs) : recordVideo(fmt, secs);
+};
+$('#bgCol').addEventListener('input', e => { app.renderer.background.color = e.target.value; });
+
+/* ---------------- Loop ---------------- */
+app.ticker.add(() => {
+  if (!S.dirty) return;
+  S.dirty = false;
+  updateMesh(); drawOverlay(); drawPins(); syncSliders();
+});
+refreshUI();
+window.__animesh = { S, app, addPin, mls };   // untuk debug di console
+})();
+</script>
+</body>
+</html>
