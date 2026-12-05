@@ -1,0 +1,24 @@
+# Environment & secrets
+.env
+
+# Python
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Local studio workspace data & renders
+workspace/studio.db
+workspace/projects/
+workspace/uploads/
+workspace/tts_previews/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -16,3 +16,6 @@ Studio video avatar bicara (ala HeyGen) yang berjalan 100% di browser — tanpa 
 - Suara Teks→Suara bawaan browser tidak bisa direkam ke video secara andal. Untuk video bersuara, rekam atau unggah audio per adegan.
 - Deteksi wajah & hapus latar memakai MediaPipe (model diunduh dari Google saat pertama dipakai).
 - Foto dan audio tidak dikirim ke mana pun dan tidak tersimpan; naskah & pengaturan disimpan di browser.
+
+## Studio Video AI Lokal (`studio-lokal/`)
+Aplikasi studio produksi video lengkap (Podcast, Presenter, Film & Animasi, Klip Viral 9:16) dengan backend Python + frontend Next.js. **Berjalan di komputer sendiri, bukan di GitHub Pages.** Lihat [`studio-lokal/README.md`](studio-lokal/README.md): jalankan `MULAI_STUDIO.bat` (Windows) atau `./mulai_studio.sh` (Mac/Linux). Butuh Python 3.9+, Node.js 18+, dan ffmpeg.
