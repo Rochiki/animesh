@@ -32,6 +32,10 @@
   .drop input{display:none}
   .thumb{flex:0 0 48px;width:48px;height:48px;border-radius:8px;background:#eceef2 center/cover no-repeat;display:grid;place-items:center;color:#9aa0ad;font-weight:800}
   .drop b{display:block;font-size:13px}.drop small{color:var(--muted)}
+  .chars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 2px}
+  .chars button{padding:3px 2px 4px;border-radius:9px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+  .chars button img{width:100%;aspect-ratio:1;object-fit:cover;object-position:top;border-radius:7px;background:#eceef2}
+  .chars button.on{outline:2.5px solid var(--accent);background:var(--soft);color:var(--accent)}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .row+.row{margin-top:8px}
   button,.btn{font:inherit;font-weight:700;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;justify-content:center}
@@ -104,6 +108,8 @@
       <div><b>Foto avatar</b><small>PNG / JPG · klik atau seret ke sini</small></div>
       <input type="file" id="fileFoto" accept="image/png,image/jpeg,image/webp">
     </label>
+    <label class="sl">Atau pilih karakter bawaan (langsung bisa ngomong)</label>
+    <div class="chars" id="chars"></div>
     <div class="row"><button id="btnDemo" class="wide">Coba avatar contoh</button></div>
     <div class="status" id="faceStatus">Belum ada avatar.</div>
     <div class="row" style="margin-top:8px">
@@ -333,6 +339,8 @@ function bgTexture(key) {
 function setAvatar(canvas, faceRaw, keepOrig) {
   const old = S.av;
   if (old && old.mesh) { charC.removeChild(old.mesh); old.mesh.destroy(); }
+  S.spriteId = '';
+  $$('#chars button').forEach(b => b.classList.remove('on'));
   const w = canvas.width, h = canvas.height, seg = 128;
   const cols = Math.max(16, Math.round(seg * w / Math.max(w, h))) + 1;
   const rows = Math.max(16, Math.round(seg * h / Math.max(w, h))) + 1;
@@ -427,7 +435,7 @@ function moveHead(th, dx, dy) {
 }
 
 function updateMesh() {
-  const A = S.av; if (!A) return;
+  const A = S.av; if (!A || A.sprite) return;
   const buf = A.mesh.geometry.getBuffer('aVertexPosition'), d = buf.data, R = A.rest, F = A.face;
   if (!F) { if (!A._id) { d.set(R); buf.update(); A._id = true; } return; }
   A._id = false;
@@ -468,7 +476,7 @@ function updateMesh() {
 
 function drawOverlay() {
   overlay.clear(); setupG.clear();
-  const A = S.av; if (!A) return;
+  const A = S.av; if (!A || A.sprite) return;
   const F = A.face, u1 = 1 / Math.max(0.01, avatarRoot.scale.x * charC.scale.x);
   if (F) {
     const sd = F.sd, dn = F.dn;
@@ -516,7 +524,7 @@ function layoutAll() {
   let sc, x, y;
   if (S.layout === 'bubble') {
     const R = Math.min(W, H) * (port ? 0.26 : 0.22), cx = W - R - Math.min(W, H) * 0.05, cy = H - R - Math.min(W, H) * 0.05;
-    const F = A.face, fh = F ? F.fh : A.h * 0.5;
+    const F = A.face || A.bf, fh = F ? F.fh : A.h * 0.5;
     charC.pivot.set(F ? F.center.x : A.w / 2, F ? F.center.y + fh * 0.12 : A.h * 0.4);
     sc = 2 * R / (fh * 1.75); x = cx; y = cy;
     bubbleBg.beginFill(0xffffff, 0.95).drawCircle(cx, cy, R).endFill();
@@ -766,7 +774,7 @@ async function playScene(i) {
 async function playAll(only) {
   if (S.playing) return;
   if (!S.av) { toast('Unggah foto atau pakai avatar contoh dulu (langkah 1).'); return false; }
-  if (!S.av.face) toast('Titik wajah belum diatur, jadi mulut tidak bergerak. Pakai “Atur titik manual”.');
+  if (!S.av.face && !S.av.sprite) toast('Titik wajah belum diatur, jadi mulut tidak bergerak. Pakai “Atur titik manual”.');
   S.playing = true; S.stopFlag = false; S._t0 = now(); updPlayBtns();
   if (actx) actx.resume();
   const list = only != null ? [only] : S.scenes.map((_, i) => i);
@@ -853,6 +861,7 @@ async function mp() {
 }
 async function detectFace(silentFallback) {
   if (!S.av) return toast('Unggah foto dulu.');
+  if (S.av.sprite) return toast('Karakter bawaan tidak perlu deteksi wajah.');
   faceStatus('Mendeteksi wajah… (pertama kali butuh ±10–30 detik untuk mengunduh model)', 'busy');
   $('#btnDetect').disabled = true;
   try {
@@ -878,6 +887,7 @@ async function detectFace(silentFallback) {
 }
 async function removeBg() {
   if (!S.av) return toast('Unggah foto dulu.');
+  if (S.av.sprite) return toast('Karakter bawaan sudah tanpa latar.');
   if (S.av.bgRemoved) { const raw = S.av.raw; setAvatar(S.av.orig, raw); $('#btnRmBg').textContent = 'Hapus latar foto'; return; }
   $('#btnRmBg').disabled = true; faceStatus('Menghapus latar foto… (pertama kali mengunduh model)', 'busy');
   try {
@@ -909,6 +919,7 @@ $('#btnRmBg').onclick = removeBg;
 const SETUP_MSG = ['Klik tepat di tengah MATA KIRI (mata yang tampak di sisi kiri layar).', 'Sekarang klik tengah MATA KANAN.', 'Terakhir, klik di GARIS MULUT (celah antara bibir atas dan bawah).'];
 function startSetup() {
   if (!S.av) return toast('Unggah foto dulu.');
+  if (S.av.sprite) return toast('Karakter bawaan tidak perlu atur titik wajah.');
   if (S.playing) stopAll();
   S.setup = 0; S.setupPts = []; S.blink = 0; S.open = 0; S.width = 0;
   hint('Atur wajah — ' + SETUP_MSG[0]); toast(SETUP_MSG[0], 4000); updPlayBtns();
@@ -945,6 +956,62 @@ bindDrop('#dropBg', '#fileBg', c => {
   const sc = S.scenes[S.cur]; if (sc) { sc.bg = 'gambar'; renderScenes(); }
   applySceneVisual(S.cur); save(); toast('Gambar latar dipasang di adegan yang sedang dipilih.');
 });
+/* =================== Karakter bawaan (sprite: pose x bentuk mulut) =================== */
+const CHARS = {
+  safri: ['Safri', 300, 455, 105], safee: ['Safee', 300, 300, 120], helen: ['Helen', 300, 300, 120], vira: ['Vira', 300, 300, 120], shendi: ['Shendi', 300, 320, 120],
+  romi: ['Romi', 300, 300, 120], sasha: ['Sasha', 300, 455, 105], feri: ['Feri', 300, 455, 105], ela: ['Ela', 300, 455, 105], meena: ['Meena', 300, 300, 120]
+};
+const POSES = ['diam', 'tunjuk', 'lambai', 'jempol', 'pikir', 'serius'];
+$('#chars').innerHTML = Object.entries(CHARS).map(([k, v]) => `<button data-k="${k}" title="${v[0]}"><img src="karakter/${k}-diam-0.webp" alt="${v[0]}" loading="lazy"><span>${v[0]}</span></button>`).join('');
+function setSpriteAvatar(id) {
+  const c = CHARS[id]; if (!c) return;
+  const [, w, h, fy] = c;
+  const old = S.av;
+  if (old && old.mesh) { charC.removeChild(old.mesh); old.mesh.destroy(); }
+  charC.removeChildren();
+  const root = new PIXI.Container(), fr = {};
+  for (const p of POSES) fr[p] = [0, 1, 2].map(m => { const sp = PIXI.Sprite.from(`karakter/${id}-${p}-${m}.webp`); sp.visible = false; root.addChild(sp); return sp; });
+  fr.diam[0].visible = true;
+  charC.addChild(root);
+  S.av = { sprite: { id, root, fr, pose: 'diam', m: 0, poseT: 0, hold: 0, wasTalk: false }, w, h, face: null, rest: null, pins: [], bf: { center: { x: w / 2, y: fy }, fh: fy * 1.3 } };
+  S.spriteId = id; S.setup = -1;
+  $$('#chars button').forEach(b => b.classList.toggle('on', b.dataset.k === id));
+  $('#empty').style.display = 'none';
+  $('#thFoto').style.backgroundImage = `url(karakter/${id}-diam-0.webp)`; $('#thFoto').textContent = '';
+  $('#c1').classList.add('done');
+  $('#btnRmBg').textContent = 'Hapus latar foto';
+  faceStatus(`✓ Karakter ${c[0]} siap bicara. Tekan ▶ Putar untuk mencoba.`, 'ok');
+  hint(`Karakter ${c[0]} siap. Tulis naskah di langkah 2 lalu tekan ▶ Putar.`);
+  layoutAll(); save();
+}
+$$('#chars button').forEach(b => b.onclick = () => setSpriteAvatar(b.dataset.k));
+function showFrame(A, pose, m) {
+  const s = A.sprite;
+  if (s.pose === pose && s.m === m) return;
+  s.fr[s.pose][s.m].visible = false; s.fr[pose][m].visible = true; s.pose = pose; s.m = m;
+}
+// dipanggil tiap frame: mulut mengikuti S.open, pose berganti saat bicara (cuap-cuap)
+function tickSprite(t, talking) {
+  const A = S.av, s = A.sprite, ts = now();
+  const want = S.open > 0.5 ? 2 : S.open > 0.16 ? 1 : 0;
+  let m = s.m;
+  if (want >= m) { m = want; s.lastUp = ts; } else if (ts - (s.lastUp || 0) > 50) m = want;
+  let pose = s.pose;
+  if (talking) {
+    if (!s.wasTalk) { pose = 'lambai'; s.poseT = ts + 1500; }
+    else if (ts > s.poseT) {
+      const opts = ['diam', 'tunjuk', 'jempol', 'serius', 'pikir', 'diam'].filter(p => p !== s.pose);
+      pose = opts[Math.floor(Math.random() * opts.length)]; s.poseT = ts + 1800 + Math.random() * 2400;
+    }
+  } else pose = 'diam';
+  s.wasTalk = talking;
+  showFrame(A, pose, m);
+  // gerak badan: napas, goyang halus, angguk saat suara keras
+  const k = talking ? 1 : 0.35;
+  s.root.pivot.set(A.w / 2, A.h);
+  s.root.position.set(A.w / 2, A.h + (talking ? -6 * S.open * S.headAmp : 0));
+  s.root.rotation = 0.022 * k * S.headAmp * (0.6 * Math.sin(t * 0.9) + 0.4 * Math.sin(t * 2.1 + 1.3));
+}
 function demoAvatar() {
   const c = document.createElement('canvas'); c.width = 800; c.height = 1000;
   const g = c.getContext('2d');
@@ -1072,7 +1139,7 @@ $('#btnVoiceTest').onclick = () => {
   if (v) { u.voice = v; u.lang = v.lang; } u.rate = S.rate; u.pitch = S.pitch; speechSynthesis.speak(u);
 };
 $('#btnTalkTest').onclick = () => {
-  if (!S.av || !S.av.face) return toast('Siapkan avatar & titik wajah dulu.');
+  if (!S.av || (!S.av.face && !S.av.sprite)) return toast('Siapkan avatar & titik wajah dulu.');
   if (S.playing) return;
   const sc = { id: -1, text: 'Halo, apa kabar? Saya avatar Anda.' }; prepScene(sc);
   S.playing = true; updPlayBtns();
@@ -1106,7 +1173,8 @@ app.ticker.add(() => {
   S.open += (tO - S.open) * 0.5; S.width += (tW - S.width) * 0.3;
   if (S.open < 0.002) S.open = 0;
   const A = S.av;
-  if (A) {
+  if (A && A.sprite) tickSprite(t, !!drv);
+  if (A && !A.sprite) {
     headS += ((drv ? 1 : 0.35) - headS) * 0.05;
     charC.scale.set(1, S.breath && S.setup < 0 ? 1 + 0.009 * Math.sin(t * 1.65) : 1);
     if (A.face) {
@@ -1121,6 +1189,7 @@ app.ticker.add(() => {
     updateMesh(); drawOverlay();
     S.showPts = sp;
   }
+  if (A && A.sprite) charC.scale.set(1, S.breath ? 1 + 0.009 * Math.sin(t * 1.65) : 1);
   showCaption(sc, drv ? wi : -1);
   if (S.recording) $('#bar i').style.width = Math.min(100, (now() - S.expT0) / 10 / S.expDur) + '%';
 });
@@ -1130,7 +1199,7 @@ function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify({
       scenes: S.scenes.map(s => ({ text: s.text, bg: s.bg === 'gambar' ? 'abu' : s.bg, title: s.title })),
-      ratio: S.ratio, layout: S.layout, voiceURI: S.voiceURI, capOn: S.capOn, capSize: S.capSize, capStyle: S.capStyle, breath: S.breath, blinkAuto: S.blinkAuto,
+      sprite: S.spriteId || '', ratio: S.ratio, layout: S.layout, voiceURI: S.voiceURI, capOn: S.capOn, capSize: S.capSize, capStyle: S.capStyle, breath: S.breath, blinkAuto: S.blinkAuto,
       rng: Object.fromEntries(['zoom', 'offX', 'offY', 'eyeK', 'mouthK', 'head', 'rate', 'pitch'].map(k => [k, +$('#' + k).value]))
     }));
   } catch (e) { }
@@ -1150,9 +1219,11 @@ function load() {
   setSeg('#layout', S.layout); setSeg('#ratio', S.ratio); setSeg('#capSize', S.capSize); setSeg('#capStyle', S.capStyle);
   $('#capOn').checked = S.capOn; $('#breath').checked = S.breath; $('#blinkAuto').checked = S.blinkAuto;
   R.forEach(f => f());
+  if (d && d.sprite && CHARS[d.sprite]) S._loadSprite = d.sprite;
   if (hasTTS) loadVoices();
 }
 load();
+if (S._loadSprite) setSpriteAvatar(S._loadSprite);
 renderScenes(); fitCanvas(); layoutAll(); applySceneVisual(0); updPlayBtns();
 window.__studio = { S, app, applyFace, setSceneAudio, playAll, mls, get drv() { return drv; } };
 })();

@@ -6,12 +6,13 @@ Studio video avatar bicara (ala HeyGen) yang berjalan 100% di browser — tanpa 
 **Animasi bebas (tekuk pose dengan pin):** https://rochiki.github.io/animesh/animasi.html
 
 ## Cara pakai
-1. **Avatar** — unggah foto wajah menghadap depan. Wajah dideteksi otomatis (atau klik 3 titik: mata kiri, mata kanan, mulut). Opsional: hapus latar foto.
+1. **Avatar** — pilih salah satu dari **10 karakter bawaan** (Safri, Safee, Helen, Vira, Shendi, Romi, Sasha, Feri, Ela, Meena; langsung bisa ngomong, mulutnya mengikuti suara dan posenya berganti-ganti), atau unggah foto wajah menghadap depan. Wajah dideteksi otomatis (atau klik 3 titik: mata kiri, mata kanan, mulut). Opsional: hapus latar foto.
 2. **Naskah & Suara** — tulis naskah per adegan. Suara dari Teks→Suara perangkat, atau rekam/unggah suara sendiri per adegan.
 3. **Tampilan** — ukuran video (16:9, 9:16, 1:1), posisi avatar, latar, judul, subtitle otomatis.
 4. **Export** — video MP4/WebM terunduh otomatis.
 
 ## Keterbatasan
+- Karakter bawaan berupa gambar ilustrasi (6 pose × 3 bentuk mulut) dari repo `rochiki/ocioci`; belum berkedip dan tidak bisa diubah ekspresinya selain pose.
 - Gerak wajah berupa warping 2D (mulut, kedip, gerak kepala), bukan wajah AI fotorealistis.
 - Suara Teks→Suara bawaan browser tidak bisa direkam ke video secara andal. Untuk video bersuara, rekam atau unggah audio per adegan.
 - Deteksi wajah & hapus latar memakai MediaPipe (model diunduh dari Google saat pertama dipakai).
