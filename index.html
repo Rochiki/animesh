@@ -993,9 +993,14 @@ function showFrame(A, pose, m) {
 // dipanggil tiap frame: mulut mengikuti S.open, pose berganti saat bicara (cuap-cuap)
 function tickSprite(t, talking) {
   const A = S.av, s = A.sprite, ts = now();
-  const want = S.open > 0.5 ? 2 : S.open > 0.16 ? 1 : 0;
-  let m = s.m;
-  if (want >= m) { m = want; s.lastUp = ts; } else if (ts - (s.lastUp || 0) > 50) m = want;
+  // mulut: dihaluskan (buka cepat, tutup pelan), ambang berbeda naik/turun, tiap bentuk bertahan min. 80 ms, tidak loncat 0<->2
+  const dt = Math.min(0.1, (ts - (s.tPrev || ts)) / 1000); s.tPrev = ts;
+  s.o = s.o || 0; s.o += (S.open - s.o) * (1 - Math.exp(-dt * (S.open > s.o ? 40 : 24)));
+  let m = s.m, want = m;
+  if (m === 0) { if (s.o > 0.2) want = 1; }
+  else if (m === 1) { if (s.o > 0.58) want = 2; else if (s.o < 0.1) want = 0; }
+  else if (s.o < 0.4) want = 1;
+  if (want !== m && ts - (s.mT || 0) > 65) { m = want; s.mT = ts; }
   let pose = s.pose;
   if (talking) {
     if (!s.wasTalk) { pose = 'lambai'; s.poseT = ts + 1500; }
@@ -1163,7 +1168,14 @@ app.ticker.add(() => {
     let ci;
     if (drv.fallback) { ci = drv.base + Math.floor((now() - drv.cStart) / drv.msc); if (ci >= drv.cEnd) ci = -1; }
     else { ci = drv.wordS + Math.floor((now() - drv.t0) / drv.msc); if (ci >= drv.wordE) ci = -1; }
-    const v = vis(ci >= 0 ? sc.text[ci] : ''); tO = v[0] * (0.85 + 0.15 * Math.sin(t * 23)); tW = v[1];
+    if (S.av && S.av.sprite) {
+      // per suku kata: konsonan di sela vokal tidak menutup mulut; jeda kata = setengah tertutup
+      const chA = ci >= 0 ? sc.text[ci] : '', cp = ci > 0 ? sc.text[ci - 1] : '', cn = ci >= 0 ? sc.text[ci + 1] || '' : '';
+      if (ci < 0 || /[.,!?;:\n]/.test(chA)) tO = 0;
+      else if (/\s/.test(chA)) tO = 0.12;
+      else if (/[mbp]/i.test(chA)) tO = 0.05;
+      else { const v0 = vis(chA)[0]; tO = v0 > 0.3 ? Math.min(1, v0 * 1.1) : Math.max(0.22, 0.3 * Math.max(vis(cp)[0], vis(cn)[0])); }
+    } else { const v = vis(ci >= 0 ? sc.text[ci] : ''); tO = v[0] * (0.85 + 0.15 * Math.sin(t * 23)); tW = v[1]; }
     wi = wordAt(sc, drv.fallback ? (ci >= 0 ? ci : drv.base) : drv.wordS);
   } else if (drv && drv.mode === 'audio') {
     const tt = actx.currentTime - drv.t0, f = Math.floor(tt * 60);
