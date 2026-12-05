@@ -22,3 +22,4 @@ workspace/tts_previews/
 # OS files
 .DS_Store
 Thumbs.db
+tsconfig.tsbuildinfo

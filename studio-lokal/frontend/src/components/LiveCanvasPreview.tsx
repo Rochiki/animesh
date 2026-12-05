@@ -42,6 +42,23 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   return promise;
 }
 
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.replace(/\s+/g, " ").trim().split(" ");
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const test = cur ? cur + " " + w : w;
+    if (cur && ctx.measureText(test).width > maxWidth) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
 export function LiveCanvasPreview({
   project,
   scenes,
@@ -245,15 +262,38 @@ export function LiveCanvasPreview({
             : cfg.speaker1_color || "#38BDF8";
 
         ctx.save();
-        ctx.font = `bold ${isVertical ? 28 : 24}px ${brandKit?.font_family || "Arial"}`;
+        const family = brandKit?.font_family || "Arial";
+        const maxW = canvasW * 0.88;
+        const maxLines = 2;
+        let fontSize = isVertical ? 30 : 26;
+        let lines: string[] = [];
+        // Kecilkan huruf sedikit demi sedikit sampai teks muat dalam maksimal 2 baris.
+        for (; fontSize >= 16; fontSize -= 2) {
+          ctx.font = `bold ${fontSize}px ${family}`;
+          lines = wrapText(ctx, subText, maxW);
+          if (lines.length <= maxLines) break;
+        }
+        if (lines.length > maxLines) {
+          // Masih terlalu panjang: tampilkan awalnya saja (pratinjau; video akhir memotong per kalimat).
+          lines = lines.slice(0, maxLines);
+          let last = lines[maxLines - 1];
+          while (last.length > 1 && ctx.measureText(last + "…").width > maxW) last = last.slice(0, -1);
+          lines[maxLines - 1] = last.replace(/\s+$/, "") + "…";
+        }
         ctx.textAlign = "center";
-        const display = subText.length > 68 ? subText.slice(0, 65) + "..." : subText;
-        const yText = isVertical ? canvasH - 130 : canvasH - 42;
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = "rgba(0,0,0,0.85)";
-        ctx.strokeText(display, canvasW / 2, yText);
-        ctx.fillStyle = color;
-        ctx.fillText(display, canvasW / 2, yText);
+        ctx.textBaseline = "alphabetic";
+        ctx.lineJoin = "round";
+        const lineH = fontSize * 1.25;
+        const bottom = isVertical ? canvasH - 110 : canvasH - 30;
+        const top = bottom - (lines.length - 1) * lineH;
+        lines.forEach((ln, i) => {
+          const y = top + i * lineH;
+          ctx.lineWidth = Math.max(4, fontSize * 0.22);
+          ctx.strokeStyle = "rgba(0,0,0,0.85)";
+          ctx.strokeText(ln, canvasW / 2, y, maxW);
+          ctx.fillStyle = color;
+          ctx.fillText(ln, canvasW / 2, y, maxW);
+        });
         ctx.restore();
       }
     }

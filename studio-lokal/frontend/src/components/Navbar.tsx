@@ -8,6 +8,7 @@ import {
   Sliders,
   Sparkles,
   Layers,
+  BookOpen,
 } from "lucide-react";
 import { useStudioStore, type ActivePage } from "@/store/studioStore";
 
@@ -20,6 +21,7 @@ export function Navbar() {
     { id: "brand_kit", label: "Identitas Merek", icon: <Palette className="w-4 h-4" /> },
     { id: "characters", label: "Karakter Saya", icon: <Users className="w-4 h-4" /> },
     { id: "settings", label: "Pengaturan AI", icon: <Sliders className="w-4 h-4" /> },
+    { id: "guide", label: "Panduan", icon: <BookOpen className="w-4 h-4" /> },
   ];
 
   return (

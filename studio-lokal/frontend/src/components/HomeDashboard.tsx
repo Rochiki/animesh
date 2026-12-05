@@ -77,7 +77,7 @@ const MODE_LABELS: Record<string, string> = {
 };
 
 export function HomeDashboard() {
-  const { templates, projects, openProject, refreshProjects, showToast } =
+  const { templates, projects, openProject, refreshProjects, showToast, setActivePage } =
     useStudioStore();
   const [creatingKey, setCreatingKey] = useState<string | null>(null);
 
@@ -138,6 +138,13 @@ export function HomeDashboard() {
             Cukup 4 langkah mudah tanpa ribet: pilih mode atau template, masukkan audio atau naskah,
             atur tampilan &amp; logo merek, lalu klik <strong className="text-white">Buat Video Sekarang</strong>.
           </p>
+          <button
+            type="button"
+            onClick={() => setActivePage("guide")}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition-colors"
+          >
+            📖 Baru pertama kali? Baca Panduan Singkat
+          </button>
         </div>
       </section>
 

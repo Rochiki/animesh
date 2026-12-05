@@ -8,7 +8,7 @@ import type {
   VoiceItem,
 } from "@/types/studio";
 
-export type ActivePage = "home" | "studio" | "brand_kit" | "characters" | "settings";
+export type ActivePage = "home" | "studio" | "brand_kit" | "characters" | "settings" | "guide";
 
 interface StudioState {
   activePage: ActivePage;

@@ -9,6 +9,7 @@ import { StudioWorkspace } from "@/components/StudioWorkspace";
 import { BrandKitPage } from "@/components/BrandKitPage";
 import { CharacterLibraryPage } from "@/components/CharacterLibraryPage";
 import { AiSettingsPage } from "@/components/AiSettingsPage";
+import { GuidePage } from "@/components/GuidePage";
 
 export default function HomePage() {
   const { activePage, toast, clearToast, loadInitialData } = useStudioStore();
@@ -27,6 +28,7 @@ export default function HomePage() {
         {activePage === "brand_kit" && <BrandKitPage />}
         {activePage === "characters" && <CharacterLibraryPage />}
         {activePage === "settings" && <AiSettingsPage />}
+        {activePage === "guide" && <GuidePage />}
       </main>
 
       {toast && (

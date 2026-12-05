@@ -18,4 +18,4 @@ Studio video avatar bicara (ala HeyGen) yang berjalan 100% di browser — tanpa 
 - Foto dan audio tidak dikirim ke mana pun dan tidak tersimpan; naskah & pengaturan disimpan di browser.
 
 ## Studio Video AI Lokal (`studio-lokal/`)
-Aplikasi studio produksi video lengkap (Podcast, Presenter, Film & Animasi, Klip Viral 9:16) dengan backend Python + frontend Next.js. **Berjalan di komputer sendiri, bukan di GitHub Pages.** Lihat [`studio-lokal/README.md`](studio-lokal/README.md): jalankan `MULAI_STUDIO.bat` (Windows) atau `./mulai_studio.sh` (Mac/Linux). Butuh Python 3.9+, Node.js 18+, dan ffmpeg.
+Aplikasi studio produksi video lengkap (Podcast, Presenter, Film & Animasi, Klip Viral 9:16) dengan backend Python + frontend Next.js. **Berjalan di komputer sendiri, bukan di GitHub Pages.** Lihat [`studio-lokal/README.md`](studio-lokal/README.md): jalankan `MULAI_STUDIO.bat` (Windows) atau `./mulai_studio.sh` (Mac/Linux). Butuh Python 3.9+ dan Node.js 18+ (ffmpeg sudah termasuk otomatis). Di dalam aplikasi ada menu **Panduan** berisi petunjuk langkah demi langkah.

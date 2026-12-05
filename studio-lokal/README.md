@@ -38,6 +38,27 @@ Pastikan komputer Anda sudah terpasang **Python 3.9+** dan **Node.js 18+**.
 
 Browser akan otomatis terbuka ke **http://localhost:3000** dan semua hasil video tersimpan di folder `workspace/projects/<id-proyek>/renders/`.
 
+> ffmpeg **tidak perlu dipasang manual** (sudah disertakan otomatis). Jika ingin memakai ffmpeg milik sendiri, isi `FFMPEG_PATH` di file `.env`. Python 3.13+ sudah didukung.
+
+---
+
+## Petunjuk Penggunaan Singkat
+
+Panduan lengkap ada di dalam aplikasi: klik menu **Panduan** (atau tombol "Baca Panduan Singkat" di Beranda).
+
+1. Di **Beranda**, klik salah satu dari 4 mode (Podcast, Presenter, Film, Klip Viral).
+2. Ikuti 4 langkah: **Mode & Pengaturan → Masukkan Bahan → Tampilan & Merek → Pratinjau & Buat Video**.
+3. Klik **Buat Video Sekarang**, tunggu bilah kemajuan penuh, lalu klik **Buka Folder Hasil** untuk mengambil file MP4.
+
+| Mode | Bahan yang dibutuhkan |
+|---|---|
+| Podcast | File audio 2 pembicara (.mp3/.wav) atau naskah dialog |
+| Presenter | Gambar slide + teks penjelasan per slide |
+| Film & Animasi | Gambar per adegan + narasi + gerakan kamera |
+| Klip Viral | Video sumber (.mp4/.mov), detik mulai, durasi, fokus Kiri/Tengah/Kanan |
+
+**Yang perlu diketahui:** suara dari naskah memakai Edge-TTS dan butuh internet (tanpa internet suara jadi nada pengganti); lip-sync dan film bawaan masih sederhana (tidak membuat video AI); mesin AI lanjutan butuh GPU atau kunci API.
+
 ---
 
 ## Cara Menyambungkan Mesin AI Lanjutan (Upgrade Kualitas)
