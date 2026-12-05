@@ -743,6 +743,15 @@ async function setSceneAudio(i, buf, name) {
   const sc = S.scenes[i]; if (!sc) return;
   const a = analyse(buf); sc.audio = buf; sc.audioName = name; sc.env = a.env; sc.zcr = a.wz;
   try { sc.det = detectGender(buf, a.env); } catch (e) { sc.det = null; }
+  sc.turns = null;
+  if (buf.duration > 8) {
+    toast('Menganalisis pembicara di rekaman…', 20000);
+    try {
+      const r = await diarize(buf);
+      if (r && r.turns && r.turns.length > 1) { const who = assignWho(r); r.turns.forEach(t => t.who = who[t.c]); sc.turns = r.turns; sc.diar = { g: r.g, n: r.turns.length, f0: r.f0 }; }
+      else sc.diar = null;
+    } catch (e) { sc.diar = null; console.warn('diarize', e); }
+  }
   renderScenes(); toast(`Suara adegan ${i + 1} siap (${buf.duration.toFixed(1)} dtk). Naskah dipakai sebagai subtitle.`);
 }
 let micRec = null, micIdx = -1, micT0 = 0, micIv = null;
@@ -1024,6 +1033,114 @@ function detectGender(buf, env) {
   f0s.sort((p, q) => p - q); const f0 = f0s[Math.floor(f0s.length / 2)];
   return { f0: Math.round(f0), gender: f0 < 160 ? 'pria' : 'wanita' };
 }
+/* ---- dua pembicara dalam satu rekaman: kelompokkan warna suara (MFCC + k-means), lalu tentukan pria/wanita dari nada tiap kelompok ---- */
+function fft512(re, im) {
+  const n = 512;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) {
+      const a = i + k, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } }
+  }
+}
+let _fb = null, _dctM = null;
+function melBank() {
+  if (_fb) return;
+  const mel = f => 2595 * Math.log10(1 + f / 700), imel = m => 700 * (Math.pow(10, m / 2595) - 1), M = 40, sr = 16000;
+  const pts = Array.from({ length: M + 2 }, (_, i) => Math.floor(513 * imel(mel(60) + (mel(7600) - mel(60)) * i / (M + 1)) / sr));
+  _fb = []; for (let i = 0; i < M; i++) { const a = pts[i], b = pts[i + 1], c = pts[i + 2], w = new Float32Array(257);
+    for (let k = a; k < b; k++) w[k] = (k - a) / Math.max(1, b - a); for (let k = b; k < c; k++) w[k] = (c - k) / Math.max(1, c - b); _fb.push(w); }
+  _dctM = []; for (let j = 1; j <= 13; j++) { const r = new Float32Array(M); for (let i = 0; i < M; i++) r[i] = Math.sqrt(2 / M) * Math.cos(Math.PI * j * (i + 0.5) / M); _dctM.push(r); }
+}
+function yinF0(x, a, N, sr) {   // nada dasar satu frame (YIN), 0 jika tak bersuara
+  const tmin = Math.floor(sr / 350), tmax = Math.floor(sr / 70), d = new Float32Array(tmax + 1);
+  for (let t = 1; t <= tmax; t++) { let sum = 0; for (let i = 0; i < N; i++) { const df = x[a + i] - x[a + i + t]; sum += df * df; } d[t] = sum; }
+  let run = 0; const cm = new Float32Array(tmax + 1);
+  for (let t = 1; t <= tmax; t++) { run += d[t]; cm[t] = d[t] * t / (run || 1e-9); }
+  for (let t = tmin; t < tmax; t++) if (cm[t] < 0.15 && cm[t] <= cm[t + 1]) return sr / t;
+  return 0;
+}
+async function diarize(buf) {
+  const sr0 = buf.sampleRate, ch = [], nCh = buf.numberOfChannels; for (let c = 0; c < nCh; c++) ch.push(buf.getChannelData(c));
+  const SR = 16000, step = sr0 / SR, n = Math.floor(buf.length / step);
+  if (n < SR * 8) return null;
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const a = Math.floor(i * step), b = Math.max(a + 1, Math.floor((i + 1) * step)); let sum = 0; for (let k = a; k < b; k++) { let v = 0; for (let c = 0; c < nCh; c++) v += ch[c][k]; sum += v / nCh; } x[i] = sum / (b - a); }
+  melBank();
+  const hop = 320, win = 400, nfr = Math.floor((n - win) / hop), hw = new Float32Array(win); for (let i = 0; i < win; i++) hw[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (win - 1));
+  const mf = new Float32Array(nfr * 13), E = new Float32Array(nfr), re = new Float32Array(512), im = new Float32Array(512), lm = new Float32Array(40);
+  for (let f = 0; f < nfr; f++) {
+    if (f % 1500 === 0) await sleep(0);
+    re.fill(0); im.fill(0); for (let i = 0; i < win; i++) re[i] = x[f * hop + i] * hw[i];
+    fft512(re, im); let tot = 0; const pw = new Float32Array(257); for (let k = 0; k <= 256; k++) { pw[k] = re[k] * re[k] + im[k] * im[k]; tot += pw[k]; }
+    E[f] = Math.log(tot + 1e-10);
+    for (let m = 0; m < 40; m++) { let sum = 0; const w = _fb[m]; for (let k = 0; k <= 256; k++) if (w[k]) sum += w[k] * pw[k]; lm[m] = Math.log(sum + 1e-10); }
+    for (let j = 0; j < 13; j++) { let sum = 0; const r = _dctM[j]; for (let m = 0; m < 40; m++) sum += r[m] * lm[m]; mf[f * 13 + j] = sum; }
+  }
+  const sortedE = Array.from(E).sort((p, q) => p - q), eTh = sortedE[Math.floor(sortedE.length * 0.4)];
+  const FB = 25, nb = Math.floor(nfr / FB), X = [], bi = [];   // blok 0,5 dtk
+  for (let b = 0; b < nb; b++) { const m = new Float32Array(13); let cnt = 0;
+    for (let f = b * FB; f < (b + 1) * FB; f++) if (E[f] > eTh) { cnt++; for (let j = 0; j < 13; j++) m[j] += mf[f * 13 + j]; }
+    if (cnt >= 10) { for (let j = 0; j < 13; j++) m[j] /= cnt; X.push(m); bi.push(b); } }
+  if (X.length < 20) return null;
+  const mu = new Float32Array(13), sd = new Float32Array(13);
+  X.forEach(v => v.forEach((q, j) => mu[j] += q / X.length)); X.forEach(v => v.forEach((q, j) => sd[j] += (q - mu[j]) ** 2 / X.length));
+  for (let j = 0; j < 13; j++) sd[j] = Math.sqrt(sd[j]) || 1;
+  const Z = X.map(v => Float32Array.from(v, (q, j) => (q - mu[j]) / sd[j]));
+  const d2 = (a, b) => { let s = 0; for (let j = 0; j < 13; j++) s += (a[j] - b[j]) ** 2; return s; };
+  let best = null;
+  for (let trial = 0; trial < 8; trial++) {
+    let c0 = Z[(trial * 37) % Z.length], c1 = Z.reduce((bst, v) => d2(v, c0) > d2(bst, c0) ? v : bst, Z[(trial * 91 + 13) % Z.length]);
+    c0 = Z.reduce((bst, v) => d2(v, c1) > d2(bst, c1) ? v : bst, c0);
+    let cen = [Float32Array.from(c0), Float32Array.from(c1)], lab = new Uint8Array(Z.length);
+    for (let it = 0; it < 30; it++) {
+      const sum = [new Float32Array(13), new Float32Array(13)], cn = [0, 0];
+      Z.forEach((v, i) => { const l = d2(v, cen[0]) <= d2(v, cen[1]) ? 0 : 1; lab[i] = l; cn[l]++; v.forEach((q, j) => sum[l][j] += q); });
+      for (let c = 0; c < 2; c++) if (cn[c]) cen[c] = sum[c].map(q => q / cn[c]);
+    }
+    let dist = 0; Z.forEach((v, i) => dist += d2(v, cen[lab[i]]));
+    if (!best || dist < best.dist) best = { dist, cen, lab: Uint8Array.from(lab) };
+  }
+  const within = best.dist / Z.length, between = d2(best.cen[0], best.cen[1]), sep = between / (within || 1);
+  const cnt = [0, 0]; best.lab.forEach(l => cnt[l]++);
+  if (sep < 1.0 || Math.min(cnt[0], cnt[1]) < Math.max(8, Z.length * 0.12)) return { sep, turns: null };
+  // nada tiap kelompok (median F0 dari sampel frame)
+  const f0 = [[], []], stride = Math.max(1, Math.floor(bi.length / 260));
+  for (let q = 0; q < bi.length; q += stride) {
+    const a = Math.floor(bi[q] * FB * hop + (FB * hop) / 2 - 320); if (a < 0 || a + 640 + 230 >= n) continue;
+    let e0 = 0; for (let i = 0; i < 640; i++) e0 += x[a + i] * x[a + i]; if (e0 < 0.05) continue;
+    const f = yinF0(x, a, 640, SR); if (f > 80 && f < 340) f0[best.lab[q]].push(f);
+    if (q % 40 === 0) await sleep(0);
+  }
+  const med = a => { a.sort((p, q) => p - q); return a.length ? a[Math.floor(a.length / 2)] : 0; };
+  const m0 = med(f0[0]), m1 = med(f0[1]);
+  if (!m0 || !m1) return { sep, turns: null };
+  // jenis kelamin: kelompok bernada rendah = pria bila < 150 Hz; kelompok nada tinggi = wanita bila > 145 Hz
+  const lo = m0 < m1 ? 0 : 1, g = ['', ''];
+  g[lo] = Math.min(m0, m1) < 150 ? 'pria' : 'wanita'; g[1 - lo] = Math.max(m0, m1) > 145 ? 'wanita' : 'pria';
+  // label per blok -> urutan giliran
+  const L = new Int8Array(nb).fill(-1); bi.forEach((b, i) => L[b] = best.lab[i]);
+  let last = -1; for (let b = 0; b < nb; b++) { if (L[b] >= 0) last = L[b]; else if (last >= 0) L[b] = last; }
+  let nxt = -1; for (let b = nb - 1; b >= 0; b--) { if (L[b] >= 0) nxt = L[b]; else if (nxt >= 0) L[b] = nxt; }
+  const sm = Int8Array.from(L); for (let b = 1; b < nb - 1; b++) if (L[b - 1] === L[b + 1] && L[b] !== L[b - 1]) sm[b] = L[b - 1];   // buang kedipan 1 blok
+  const turns = []; let cur = sm[0], t0 = 0;
+  for (let b = 1; b <= nb; b++) if (b === nb || sm[b] !== cur) { turns.push({ t0: t0 * FB * hop / SR, t1: b * FB * hop / SR, c: cur }); if (b < nb) { cur = sm[b]; t0 = b; } }
+  for (let pass = 0; pass < 2; pass++) for (let i = turns.length - 1; i >= 0; i--) if (turns.length > 1 && turns[i].t1 - turns[i].t0 < 1.0) {   // giliran < 1 dtk menyatu ke tetangga
+    const j = i > 0 ? i - 1 : i + 1; if (j < i) turns[j].t1 = turns[i].t1; else turns[j].t0 = turns[i].t0; turns.splice(i, 1); }
+  const merged = []; turns.forEach(t => { const pv = merged[merged.length - 1]; if (pv && pv.c === t.c) pv.t1 = t.t1; else merged.push({ ...t }); });
+  return { sep, turns: merged, g, f0: [Math.round(m0), Math.round(m1)] };
+}
+function assignWho(res) {   // kelompok suara -> karakter (dua kelompok sejenis diberi dua karakter berbeda)
+  const who = [null, null];
+  for (const c of [0, 1]) { const g = res.g[c]; let id = S.cast[g]; if (c === 1 && res.g[0] === res.g[1] && id === who[0]) id = Object.keys(CHARS).find(k => CHARS[k][4] === g && k !== who[0]) || id; who[c] = id; }
+  return who;
+}
+function turnCast(sc, tt) {
+  if (!sc.turns || sc.gender !== 'auto' || !S.cast.auto || !S.av || !S.av.sprite) return;
+  const t = sc.turns.find(q => tt >= q.t0 && tt < q.t1) || sc.turns[sc.turns.length - 1];
+  if (t && t.who && t.who !== S.spriteId) setSpriteAvatar(t.who, true);
+}
 const MALE_V = /andika|ardi|\bmale\b|pria|laki|david|mark\b|george|daniel|james|guy|rizki|reza|yunus/i, FEMALE_V = /gadis|damayanti|female|wanita|perempuan|google bahasa indonesia|zira|hazel|samantha|susan|siti|karen|moira|fiona|ayu|sari/i;
 function voiceGender(v) { if (!v) return null; const n = v.name; return MALE_V.test(n) ? 'pria' : FEMALE_V.test(n) ? 'wanita' : null; }
 function sceneVoice(sc) {   // suara TTS untuk satu adegan (menghormati pilihan pria/wanita)
@@ -1040,6 +1157,11 @@ function sceneGender(sc) {
 }
 async function castFor(sc) {
   if (!S.cast.auto || !S.av || !S.av.sprite) return;
+  if (sc.turns && sc.gender === 'auto') {
+    for (const id of new Set(sc.turns.map(t => t.who))) await preloadChar(id);
+    const f = sc.turns[0].who; if (f && f !== S.spriteId) setSpriteAvatar(f, true);
+    return;
+  }
   const g = sceneGender(sc); if (!g) return;
   const id = S.cast[g]; if (!id || id === S.spriteId) return;
   await preloadChar(id); setSpriteAvatar(id, true);
@@ -1127,7 +1249,7 @@ function renderScenes() {
         ${sc.audio ? '<button data-a="clr" class="sm">Pakai TTS lagi</button>' : ''}
       </div>
       <div class="r2"><select data-f="gender" title="Jenis suara / karakter adegan ini"><option value="auto"${sc.gender === 'auto' ? ' selected' : ''}>Pembicara: otomatis</option><option value="pria"${sc.gender === 'pria' ? ' selected' : ''}>Pembicara: pria</option><option value="wanita"${sc.gender === 'wanita' ? ' selected' : ''}>Pembicara: wanita</option></select>
-        <span class="vs">${sc.audio && sc.det ? `Terdeteksi: suara ${sc.det.gender} (±${sc.det.f0} Hz)` : sc.audio ? 'Jenis suara tidak terdeteksi' : ''}</span></div>
+        <span class="vs">${sc.audio && sc.diar ? `Terdeteksi 2 pembicara (${sc.diar.g.includes('pria') && sc.diar.g.includes('wanita') ? 'pria & wanita' : 'sejenis'}), ${sc.diar.n} giliran bicara` : sc.audio && sc.det ? `Terdeteksi: suara ${sc.det.gender} (±${sc.det.f0} Hz)` : sc.audio ? 'Jenis suara tidak terdeteksi' : ''}</span></div>
     </div>`).join('');
 }
 function markCurScene() { $$('.scene').forEach(el => el.classList.toggle('cur', +el.dataset.i === S.cur)); }
@@ -1156,7 +1278,7 @@ $('#scenes').addEventListener('click', e => {
   else if (a === 'down' && i < L.length - 1) { [L[i + 1], L[i]] = [L[i], L[i + 1]]; S.cur = i + 1; renderScenes(); save(); }
   else if (a === 'del' && L.length > 1) { L.splice(i, 1); S.cur = Math.min(S.cur, L.length - 1); renderScenes(); applySceneVisual(S.cur); save(); }
   else if (a === 'rec') toggleMic(i);
-  else if (a === 'clr') { Object.assign(L[i], { audio: null, audioName: '', env: null, zcr: null, det: null }); renderScenes(); }
+  else if (a === 'clr') { Object.assign(L[i], { audio: null, audioName: '', env: null, zcr: null, det: null, turns: null, diar: null }); renderScenes(); }
 });
 $('#btnAddScene').onclick = () => {
   const last = S.scenes[S.scenes.length - 1];
@@ -1240,6 +1362,7 @@ app.ticker.add(() => {
     wi = wordAt(sc, drv.fallback ? (ci >= 0 ? ci : drv.base) : drv.wordS);
   } else if (drv && drv.mode === 'audio') {
     const tt = actx.currentTime - drv.t0, f = Math.floor(tt * 60);
+    if (sc.turns) turnCast(sc, tt);
     if (f >= 0 && f < sc.env.length) { tO = sc.env[f]; tW = sc.zcr[f] * Math.min(1, tO * 3); }
     const W = sc._words; if (W && W.length) { for (let i = 0; i < W.length; i++) { if (W[i].at <= tt) wi = i; else break; } if (wi < 0) wi = 0; }
   }
