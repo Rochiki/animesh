@@ -110,6 +110,8 @@
     </label>
     <label class="sl">Atau pilih karakter bawaan (langsung bisa ngomong)</label>
     <div class="chars" id="chars"></div>
+    <label class="chk"><input type="checkbox" id="castAuto" checked>Ganti karakter otomatis sesuai suara (pria / wanita)</label>
+    <div class="r2" style="margin-top:6px"><label class="sl" style="margin:0">Suara pria →<select id="castPria"></select></label><label class="sl" style="margin:0">Suara wanita →<select id="castWanita"></select></label></div>
     <div class="row"><button id="btnDemo" class="wide">Coba avatar contoh</button></div>
     <div class="status" id="faceStatus">Belum ada avatar.</div>
     <div class="row" style="margin-top:8px">
@@ -254,7 +256,7 @@ const S = {
   ratio: '16:9', W: 1280, H: 720,
   av: null, layout: 'center', zoom: 1, offX: 0, offY: 0,
   eyeK: 1, mouthK: 1, headAmp: 1, breath: true, blinkAuto: true, showPts: false,
-  blink: 0, open: 0, width: 0, talk: 0,
+  blink: 0, open: 0, width: 0, talk: 0, cast: { auto: true, pria: 'safri', wanita: 'vira' },
   setup: -1, setupPts: [],
   scenes: [], cur: 0, voiceURI: '', rate: 1, pitch: 1,
   capOn: true, capSize: 'm', capStyle: 'stroke', bgImg: null,
@@ -262,7 +264,7 @@ const S = {
 };
 let drv = null;           // driver lipsync aktif
 let sceneId = 1;
-const newScene = (text = '', bg = 'abu', title = '') => ({ id: sceneId++, text, bg, title, audio: null, audioName: '', env: null, zcr: null });
+const newScene = (text = '', bg = 'abu', title = '', gender = 'auto') => ({ id: sceneId++, text, bg, title, gender, det: null, audio: null, audioName: '', env: null, zcr: null });
 
 /* =================== Pixi =================== */
 const app = new PIXI.Application({ width: 1280, height: 720, backgroundColor: 0xeef0f3, antialias: true, resolution: 1, preserveDrawingBuffer: true });
@@ -654,7 +656,7 @@ function splitText(text) {
 }
 function speakTTS(sc) {
   return new Promise(resolve => {
-    const parts = splitText(sc.text), v = voices.find(x => x.voiceURI === S.voiceURI);
+    const parts = splitText(sc.text), sv = sceneVoice(sc), v = sv.v;
     let pi = 0, finished = false, curAdv = null;
     drv = { mode: 'tts', sc, msc: 72 / S.rate, wordS: -1, wordE: -1, t0: now(), fallback: true, base: 0, cStart: now(), cEnd: 0 };
     const d = drv;
@@ -668,7 +670,7 @@ function speakTTS(sc) {
       if (!hasTTS || !voices.length) { d.silent = true; await simulate(c); return next(); }
       const u = new SpeechSynthesisUtterance(c.str);
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'id-ID';
-      u.rate = S.rate; u.pitch = S.pitch;
+      u.rate = S.rate; u.pitch = clamp(S.pitch * sv.pitch, 0.1, 2);
       let adv = false, started = false, g1, g2, lastB = null;
       const advance = () => { if (adv) return; adv = true; clearTimeout(g1); clearTimeout(g2); setTimeout(next, 40); };
       curAdv = advance;
@@ -740,6 +742,7 @@ function playAudio(sc) {
 async function setSceneAudio(i, buf, name) {
   const sc = S.scenes[i]; if (!sc) return;
   const a = analyse(buf); sc.audio = buf; sc.audioName = name; sc.env = a.env; sc.zcr = a.wz;
+  try { sc.det = detectGender(buf, a.env); } catch (e) { sc.det = null; }
   renderScenes(); toast(`Suara adegan ${i + 1} siap (${buf.duration.toFixed(1)} dtk). Naskah dipakai sebagai subtitle.`);
 }
 let micRec = null, micIdx = -1, micT0 = 0, micIv = null;
@@ -766,6 +769,7 @@ async function playScene(i) {
   const sc = S.scenes[i]; if (!sc) return;
   S.cur = i; markCurScene(); prepScene(sc); applySceneVisual(i, true); capKey = '';
   $('#sceneTag').textContent = `Adegan ${i + 1} dari ${S.scenes.length}`;
+  await castFor(sc);
   if (sc.audio) { wordTimes(sc); await playAudio(sc); }
   else if (sc.text.trim()) await speakTTS(sc);
   else await sleep(2000);
@@ -958,12 +962,12 @@ bindDrop('#dropBg', '#fileBg', c => {
 });
 /* =================== Karakter bawaan (sprite: pose x bentuk mulut) =================== */
 const CHARS = {
-  safri: ['Safri', 300, 455, 105], safee: ['Safee', 300, 300, 120], helen: ['Helen', 300, 300, 120], vira: ['Vira', 300, 300, 120], shendi: ['Shendi', 300, 320, 120],
-  romi: ['Romi', 300, 300, 120], sasha: ['Sasha', 300, 455, 105], feri: ['Feri', 300, 455, 105], ela: ['Ela', 300, 455, 105], meena: ['Meena', 300, 300, 120]
+  safri: ['Safri', 300, 455, 105, 'pria'], safee: ['Safee', 300, 300, 120, 'wanita'], helen: ['Helen', 300, 300, 120, 'wanita'], vira: ['Vira', 300, 300, 120, 'wanita'], shendi: ['Shendi', 300, 320, 120, 'wanita'],
+  romi: ['Romi', 300, 300, 120, 'pria'], sasha: ['Sasha', 300, 455, 105, 'wanita'], feri: ['Feri', 300, 455, 105, 'pria'], ela: ['Ela', 300, 455, 105, 'wanita'], meena: ['Meena', 300, 300, 120, 'wanita']
 };
 const POSES = ['diam', 'tunjuk', 'lambai', 'jempol', 'pikir', 'serius'];
-$('#chars').innerHTML = Object.entries(CHARS).map(([k, v]) => `<button data-k="${k}" title="${v[0]}"><img src="karakter/${k}-diam-0.webp" alt="${v[0]}" loading="lazy"><span>${v[0]}</span></button>`).join('');
-function setSpriteAvatar(id) {
+$('#chars').innerHTML = Object.entries(CHARS).map(([k, v]) => `<button data-k="${k}" title="${v[0]} (${v[4]})"><img src="karakter/${k}-diam-0.webp" alt="${v[0]}" loading="lazy"><span>${v[0]}</span></button>`).join('');
+function setSpriteAvatar(id, quiet) {
   const c = CHARS[id]; if (!c) return;
   const [, w, h, fy] = c;
   const old = S.av;
@@ -980,11 +984,66 @@ function setSpriteAvatar(id) {
   $('#thFoto').style.backgroundImage = `url(karakter/${id}-diam-0.webp)`; $('#thFoto').textContent = '';
   $('#c1').classList.add('done');
   $('#btnRmBg').textContent = 'Hapus latar foto';
-  faceStatus(`✓ Karakter ${c[0]} siap bicara. Tekan ▶ Putar untuk mencoba.`, 'ok');
-  hint(`Karakter ${c[0]} siap. Tulis naskah di langkah 2 lalu tekan ▶ Putar.`);
-  layoutAll(); save();
+  if (!quiet) {
+    faceStatus(`✓ Karakter ${c[0]} siap bicara. Tekan ▶ Putar untuk mencoba.`, 'ok');
+    hint(`Karakter ${c[0]} siap. Tulis naskah di langkah 2 lalu tekan ▶ Putar.`);
+    S.cast[c[4]] = id; syncCast();
+  }
+  layoutAll(); if (!quiet) save();
 }
 $$('#chars button').forEach(b => b.onclick = () => setSpriteAvatar(b.dataset.k));
+const castOpts = g => Object.entries(CHARS).filter(([, v]) => v[4] === g).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+$('#castPria').innerHTML = castOpts('pria'); $('#castWanita').innerHTML = castOpts('wanita');
+function syncCast() { $('#castPria').value = S.cast.pria; $('#castWanita').value = S.cast.wanita; $('#castAuto').checked = S.cast.auto; }
+$('#castPria').onchange = () => { S.cast.pria = $('#castPria').value; save(); };
+$('#castWanita').onchange = () => { S.cast.wanita = $('#castWanita').value; save(); };
+$('#castAuto').onchange = () => { S.cast.auto = $('#castAuto').checked; save(); };
+syncCast();
+function preloadChar(id) {
+  const ps = [];
+  for (const p of POSES) for (let m = 0; m < 3; m++) { const bt = PIXI.Texture.from(`karakter/${id}-${p}-${m}.webp`).baseTexture; if (!bt.valid) ps.push(new Promise(r => { bt.once('loaded', r); bt.once('error', r); setTimeout(r, 4000); })); }
+  return Promise.all(ps);
+}
+/* ---- jenis kelamin suara: dari nada (audio) atau nama suara perangkat (TTS) ---- */
+function detectGender(buf, env) {
+  const sr0 = buf.sampleRate, k = Math.max(1, Math.round(sr0 / 11025)), sr = sr0 / k, N = Math.round(sr * 0.04);
+  const src = buf.getChannelData(0), n = Math.floor(src.length / k), x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = src[i * k];
+  const lmin = Math.floor(sr / 400), lmax = Math.min(N - 1, Math.floor(sr / 60)), fr = [];
+  for (let a = 0; a + N + lmax < n; a += Math.round(sr * 0.02)) { const e = env[Math.min(env.length - 1, Math.floor(a / sr * 60))]; if (e > 0.45) fr.push(a); }
+  if (fr.length < 5) return null;
+  const step = Math.max(1, Math.floor(fr.length / 220)), f0s = [];
+  for (let q = 0; q < fr.length; q += step) {
+    const a = fr[q]; let e0 = 0; for (let i = 0; i < N; i++) e0 += x[a + i] * x[a + i];
+    if (e0 < 1e-6) continue;
+    let best = 0, bl = 0;
+    for (let l = lmin; l <= lmax; l++) { let c = 0, e1 = 0; for (let i = 0; i < N; i++) { c += x[a + i] * x[a + i + l]; e1 += x[a + i + l] * x[a + i + l]; } const r = c / Math.sqrt(e0 * e1 + 1e-9); if (r > best) { best = r; bl = l; } }
+    if (best > 0.6 && bl) f0s.push(sr / bl);
+  }
+  if (f0s.length < 5) return null;
+  f0s.sort((p, q) => p - q); const f0 = f0s[Math.floor(f0s.length / 2)];
+  return { f0: Math.round(f0), gender: f0 < 160 ? 'pria' : 'wanita' };
+}
+const MALE_V = /andika|ardi|\bmale\b|pria|laki|david|mark\b|george|daniel|james|guy|rizki|reza|yunus/i, FEMALE_V = /gadis|damayanti|female|wanita|perempuan|google bahasa indonesia|zira|hazel|samantha|susan|siti|karen|moira|fiona|ayu|sari/i;
+function voiceGender(v) { if (!v) return null; const n = v.name; return MALE_V.test(n) ? 'pria' : FEMALE_V.test(n) ? 'wanita' : null; }
+function sceneVoice(sc) {   // suara TTS untuk satu adegan (menghormati pilihan pria/wanita)
+  const sel = voices.find(x => x.voiceURI === S.voiceURI), g = sc.gender !== 'auto' ? sc.gender : null;
+  if (!g || voiceGender(sel) === g) return { v: sel, pitch: 1 };
+  const lang = sel ? sel.lang.slice(0, 2) : 'id', alt = voices.find(x => x.lang.slice(0, 2) === lang && voiceGender(x) === g);
+  if (alt) return { v: alt, pitch: 1 };
+  return { v: sel, pitch: g === 'pria' ? 0.72 : 1.18 };   // tak ada suara sejenis: geser nada
+}
+function sceneGender(sc) {
+  if (sc.gender && sc.gender !== 'auto') return sc.gender;
+  if (sc.audio) return sc.det ? sc.det.gender : null;
+  return voiceGender(voices.find(x => x.voiceURI === S.voiceURI));
+}
+async function castFor(sc) {
+  if (!S.cast.auto || !S.av || !S.av.sprite) return;
+  const g = sceneGender(sc); if (!g) return;
+  const id = S.cast[g]; if (!id || id === S.spriteId) return;
+  await preloadChar(id); setSpriteAvatar(id, true);
+}
 function showFrame(A, pose, m) {
   const s = A.sprite;
   if (s.pose === pose && s.m === m) return;
@@ -1067,6 +1126,8 @@ function renderScenes() {
         <label class="btn sm">Unggah audio<input type="file" accept="audio/*" data-a="upl" hidden></label>
         ${sc.audio ? '<button data-a="clr" class="sm">Pakai TTS lagi</button>' : ''}
       </div>
+      <div class="r2"><select data-f="gender" title="Jenis suara / karakter adegan ini"><option value="auto"${sc.gender === 'auto' ? ' selected' : ''}>Pembicara: otomatis</option><option value="pria"${sc.gender === 'pria' ? ' selected' : ''}>Pembicara: pria</option><option value="wanita"${sc.gender === 'wanita' ? ' selected' : ''}>Pembicara: wanita</option></select>
+        <span class="vs">${sc.audio && sc.det ? `Terdeteksi: suara ${sc.det.gender} (±${sc.det.f0} Hz)` : sc.audio ? 'Jenis suara tidak terdeteksi' : ''}</span></div>
     </div>`).join('');
 }
 function markCurScene() { $$('.scene').forEach(el => el.classList.toggle('cur', +el.dataset.i === S.cur)); }
@@ -1095,7 +1156,7 @@ $('#scenes').addEventListener('click', e => {
   else if (a === 'down' && i < L.length - 1) { [L[i + 1], L[i]] = [L[i], L[i + 1]]; S.cur = i + 1; renderScenes(); save(); }
   else if (a === 'del' && L.length > 1) { L.splice(i, 1); S.cur = Math.min(S.cur, L.length - 1); renderScenes(); applySceneVisual(S.cur); save(); }
   else if (a === 'rec') toggleMic(i);
-  else if (a === 'clr') { Object.assign(L[i], { audio: null, audioName: '', env: null, zcr: null }); renderScenes(); }
+  else if (a === 'clr') { Object.assign(L[i], { audio: null, audioName: '', env: null, zcr: null, det: null }); renderScenes(); }
 });
 $('#btnAddScene').onclick = () => {
   const last = S.scenes[S.scenes.length - 1];
@@ -1210,7 +1271,7 @@ app.ticker.add(() => {
 function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify({
-      scenes: S.scenes.map(s => ({ text: s.text, bg: s.bg === 'gambar' ? 'abu' : s.bg, title: s.title })),
+      scenes: S.scenes.map(s => ({ text: s.text, bg: s.bg === 'gambar' ? 'abu' : s.bg, title: s.title, gender: s.gender })), cast: S.cast,
       sprite: S.spriteId || '', ratio: S.ratio, layout: S.layout, voiceURI: S.voiceURI, capOn: S.capOn, capSize: S.capSize, capStyle: S.capStyle, breath: S.breath, blinkAuto: S.blinkAuto,
       rng: Object.fromEntries(['zoom', 'offX', 'offY', 'eyeK', 'mouthK', 'head', 'rate', 'pitch'].map(k => [k, +$('#' + k).value]))
     }));
@@ -1218,7 +1279,7 @@ function save() {
 }
 function load() {
   let d = null; try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { }
-  if (d && d.scenes && d.scenes.length) S.scenes = d.scenes.map(s => newScene(s.text || '', BGS[s.bg] ? s.bg : 'abu', s.title || ''));
+  if (d && d.scenes && d.scenes.length) S.scenes = d.scenes.map(s => newScene(s.text || '', BGS[s.bg] ? s.bg : 'abu', s.title || '', s.gender || 'auto'));
   else S.scenes = [
     newScene('Halo, selamat datang! Saya asisten virtual Anda. Video ini dibuat langsung di browser, tanpa aplikasi tambahan.', 'kantor', 'Selamat Datang'),
     newScene('Cukup unggah foto, tulis naskah, lalu tekan export. Mudah, bukan?', 'oranye', '')
@@ -1231,11 +1292,12 @@ function load() {
   setSeg('#layout', S.layout); setSeg('#ratio', S.ratio); setSeg('#capSize', S.capSize); setSeg('#capStyle', S.capStyle);
   $('#capOn').checked = S.capOn; $('#breath').checked = S.breath; $('#blinkAuto').checked = S.blinkAuto;
   R.forEach(f => f());
+  if (d && d.cast && CHARS[d.cast.pria] && CHARS[d.cast.wanita]) { S.cast = { auto: d.cast.auto !== false, pria: d.cast.pria, wanita: d.cast.wanita }; syncCast(); }
   if (d && d.sprite && CHARS[d.sprite]) S._loadSprite = d.sprite;
   if (hasTTS) loadVoices();
 }
 load();
-if (S._loadSprite) setSpriteAvatar(S._loadSprite);
+if (S._loadSprite) setSpriteAvatar(S._loadSprite, true);
 renderScenes(); fitCanvas(); layoutAll(); applySceneVisual(0); updPlayBtns();
 window.__studio = { S, app, applyFace, setSceneAudio, playAll, mls, get drv() { return drv; } };
 })();
